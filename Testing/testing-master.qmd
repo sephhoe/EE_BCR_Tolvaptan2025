@@ -1,0 +1,129 @@
+---
+title: "Master"
+format: html
+editor: source
+editor_options: 
+  chunk_output_type: console
+---
+
+# Library
+```{r, library}
+source("R/global.R")
+
+```
+
+
+# 1. Raw File
+```{r}
+param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param") 
+
+l_param <- setNames(as.list(param_raw$value), param_raw$param_name)
+
+cpi = read.csv("Input/cpi2000_2025.csv") %>% 
+  filter(`Products.and.product.groups` == "All-items") %>% 
+  select(REF_DATE, `Products.and.product.groups`, VALUE)
+
+(160.9 - 137)/137
+
+160.9/133.4*1000
+# TODO: create an inflation calcuator for price Y2/Y1*value -- best to keep in table (maybe create an cost and unadjusted cost column?)
+```
+
+# 2. Data Processing 
+```{r}
+source("R/data-input.R")
+
+  
+  param = list(
+               base = f_gen_base(),
+               scenario = f_gen_scenario(),
+               dsa = f_gen_dsa()
+               )
+```
+
+# 3. Models
+```{r}
+source("R/f_models.R")
+```
+
+# 4. Analysis 
+```{r}
+source("R/analysis-core.R")
+
+  analysisPerPt <- list(
+               base = f_analysisBase(param = param$base,
+                                     model = f_costModel),
+               
+               scenario = f_analysisScenario(param = param$scenario,
+                                             model = f_wrapper),
+               
+               dsa = f_analysisDSA(param = param$dsa,
+                                   model = f_wrapper),
+               
+               kcc = f_analysisKCC(param = param$base,
+                                   model = f_kcc_markov))
+
+#    
+  analysisPop = f_analysisPop(parameter_list = l_param,
+                              parameter_sheets = param,
+                              analysis = analysisPerPt,
+                              f_costModel = f_costModel)
+ 
+#
+  analysisAll = list(
+    perPt = analysisPerPt,
+    pop = analysisPop)
+     
+#  
+  breakdownBase = f_breakdownBase(param = param$base)
+
+
+  
+```
+
+
+# 5. Output
+```{r}
+source("R/output.R")
+
+#
+  plotTornado = f_plotExport(parameter_list = l_param,
+                             analysis = analysisAll)
+
+#   
+   tableExport = f_tableExport(parameter_table = param_raw,
+                               analysis = analysisAll,
+                               breakdown = breakdownBase)
+  
+#  
+  reportParams = f_reportParams(analysis = analysisAll,
+                                plots = plotTornado,
+                                tables = tableExport,
+                                breakdown = breakdownBase, 
+                                parameter_sheet = l_param)
+  
+  save(reportParams, file = paste0(save, "reportParams.RData"))
+
+```
+
+
+# File Render
+```{r, Render files}
+
+# # Business case document
+  quarto_render_move(input = "Reports/Semaglutide Business Case Q.qmd",
+                     output_file = "Semaglutide Business Case Q.docx",
+                     output_format = "docx",
+                     output_dir = "Reports",
+                     reportParams = paste0(save,"reportParams.RData"))
+
+# Supplementary materials document
+  quarto_render_move(input = "Reports/Semaglutide Supplementary Materials Q.qmd",
+                     output_file = "Semaglutide Supplementary Materials Q.docx",
+                     output_format = "docx",
+                     output_dir = "Reports",
+                     reportParams = paste0(save,"reportParams.RData"))
+
+
+
+```
