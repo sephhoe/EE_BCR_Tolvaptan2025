@@ -15,35 +15,56 @@ source("R/global.R")
 
 # 1. Raw File
 ```{r}
-param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param") 
 
-l_param <- setNames(as.list(param_raw$value), param_raw$param_name)
+# Reading in parameters
+  param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param")
 
-cpi = read.csv("Input/cpi2000_2025.csv") %>% 
-  filter(`Products.and.product.groups` == "All-items") %>% 
-  select(REF_DATE, `Products.and.product.groups`, VALUE)
 
-(160.9 - 137)/137
+# Reading in CPI
+  cpi = read.csv("Input/cpi2000_2025.csv")
 
-160.9/133.4*1000
-# TODO: create an inflation calcuator for price Y2/Y1*value -- best to keep in table (maybe create an cost and unadjusted cost column?)
+
+
 ```
 
 # 2. Data Processing 
 ```{r}
-source("R/data-input.R")
+source("R/data-processing.R")
 
+# ---- Data pre-processing ---- 
+
+#: Formating CPI data
+  cpi = cpi %>% 
+    filter(`Products.and.product.groups` == "All-items") %>% 
+    select(REF_DATE, `Products.and.product.groups`, VALUE) %>% 
+    rename(ref_year = REF_DATE,
+           item = `Products.and.product.groups`,
+           cpi_year = VALUE)
+      
   
+#: Adjusting cost parameters with CPI
+  param_raw = f_costAdj(data = param_raw,
+                        index = cpi,
+                        adj_year = 2024)
+
+#: Raw parameters in list form   
+  l_param_raw <- setNames(as.list(param_raw$value), param_raw$param_name)
+  
+
+# ---- Parameter sheets ----    
   param = list(
-               base = f_gen_base(),
-               scenario = f_gen_scenario(),
-               dsa = f_gen_dsa()
+               base = f_gen_base(parameter_list = l_param_raw)
+               
                )
 ```
 
 # 3. Models
 ```{r}
-source("R/f_models.R")
+# source("R/f_models.R")
+
+parameter_list = param$base
+p.d = 0.05
+
 ```
 
 # 4. Analysis 
