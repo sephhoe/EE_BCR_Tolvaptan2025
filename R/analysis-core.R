@@ -21,5 +21,6 @@ f_analysisBase = function(input,
            delta_QALYs = QALYs_trt - QALYs_soc,
            icer = delta_Costs/delta_QALYs)
  
+  return(results)
    
 }

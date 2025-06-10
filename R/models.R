@@ -176,7 +176,9 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
     )
   
   v.c[-n.s] = v.c[-n.s]  + parameter_list[["c.tolv"]] # treatment option
-    
+  
+  names(v.c) =  v.n
+  
 #: QoL
   v.u = c(
     parameter_list[["q.c2"]], 
@@ -186,6 +188,8 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
     parameter_list[["q.c5"]], 
     0
   )
+  
+  names(v.u) = v.n
   
 # 1: Compute total cost of states
   tc <-( m.TR %*% v.c)  # calculate the costs
@@ -206,17 +210,10 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
     results <- list(m.TR = m.TR, m.P = m.P,
                     tc_hat = tc_hat, te_hat = te_hat,
                     tc=tc, te=te,
-                    v.c=v.c)
+                    v.c=v.c,
+                    v.u = v.u,
+                    m.State = m.State)
     
-  # tr: exporting transition probabilities
-    results[["tr"]] = list(
-      c2 = tr.c2,
-      c3a = tr.c3a,
-      c3b = tr.c3b,
-      c4 = tr.c4,
-      c5 = tr.c5,
-      d = tr.d
-    )
     
   # args: exporting markov arguments  
     results[["args"]] = list(
@@ -226,7 +223,8 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
       d.c = d.c,
       d.e = d.e,
       v.dwc = v.dwc, 
-      v.dwe = v.dwe
+      v.dwe = v.dwe,
+      v.M_1 = v.M_1
       
     )
     
@@ -295,9 +293,11 @@ f_wrapper <- function(parameter_sheet,
 
 # ---- Micro simulation ----
 
-# efficient implementation of the rMultinom() function of the Hmisc package ####
+
 
 samplev <- function (probs, m) {
+  # efficient implementation of the rMultinom() function of the Hmisc package ####
+  
   d <- dim(probs)
   n <- d[1]
   k <- d[2]
@@ -319,7 +319,8 @@ samplev <- function (probs, m) {
   ran
 }
 
-MicroSim <- function(v.M_1, n.i, n.t, v.n, d.c, d.e, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 1996) {
+MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 1996) {
+  
   # Arguments:  
   # v.M_1:   vector of initial states for individuals 
   # n.i:     number of individuals
@@ -337,71 +338,69 @@ MicroSim <- function(v.M_1, n.i, n.t, v.n, d.c, d.e, TR.out = TRUE, TS.out = TRU
   # Effs:    function for the estimation of state specific health outcomes (QALYs)
   
   
-  #   
+  
+  m.State = model_parameters[["m.State"]]
+  c.params = model_parameters[["v.c"]]
+  u.params = model_parameters[["v.u"]]
+  args = model_parameters[["args"]]
+  
+  v.M_1 = rep("c2", n.i)
   
   
-  
-  # The Probs function that updates the transition probabilities of every cycle is shown below.
+  # Probs: function that updates the transition probabilities of every cycle is shown below.
   Probs <- function(M_it) { 
-    # M_it:    health state occupied by individual i at cycle t (character variable)
+    # M_it:    health state occupied by individual i at cycle t (character variable) -- for example ("H0")
     
-    m.p.it <- matrix(NA, model_parameters[["args"]][["n.s"]], n.i)     # create vector of state transition probabilities
-    rownames(m.p.it) <- model_parameters[["args"]][["v.n"]]            # assign names to the vector
+    m.p.it <- matrix(NA, args[["n.s"]], n.i)     # create vector of state transition probabilities
+    rownames(m.p.it) <- args[["v.n"]]            # assign names to the vector
     
     
     # update m.p.it with the appropriate probabilities 
-    m.p.it[,M_it == "c2"]  <- model_parameters[["tr"]][["c2"]]
+    m.p.it[,M_it == "c2"]  <- m.State[["c2"]][t, ]
+    m.p.it[,M_it == "c3a"]  <- m.State[["c3a"]][t , ]
+    m.p.it[,M_it == "c3b"]  <- m.State[["c3b"]][t , ]
+    m.p.it[,M_it == "c4"]  <- m.State[["c4"]][t , ]
+    m.p.it[,M_it == "c5"]  <- m.State[["c5"]][t , ]
+    m.p.it[,M_it == "d"]  <- m.State[["d"]][t , ]
     
-    # m.p.it[,M_it == "H0NC"]  <- c((1-H0NC.rem)*p.H0_AC,(1-H0NC.rem)*(1-p.H0_AC), p.H0_H1*p.H1_AC, p.H0_H1*(1-p.H1_AC), p.H0NC_SCS, p.H0NC_ED, p.H0NC_Hosp, 0, p.H0NC_D[t-1])
-    # m.p.it[,M_it == "H1C"]  <- c(p.H1_H0*p.H0_AC,p.H1_H0*(1-p.H0_AC),(1 - H1C.rem)*p.H1_AC,(1 - H1C.rem)*(1-p.H1_AC),p.H1C_SCS,p.H1C_ED,p.H1C_Hosp,0, p.H1C_D[t-1])
-    # m.p.it[,M_it == "H1NC"]  <- c(p.H1_H0*p.H0_AC,p.H1_H0*(1-p.H0_AC),(1 - H1NC.rem)*p.H1_AC,(1 - H1NC.rem)*(1-p.H1_AC),p.H1NC_SCS,p.H1NC_ED,p.H1NC_Hosp,0, p.H1NC_D[t-1])
-    # m.p.it[,M_it == "SCS"] <- c(0, 0, 0, 0, 0, 0, 0,(1-SCS.rem), min(p.SCS_D[t-1]+p.H0C_D[t-1],1))
-    # m.p.it[,M_it == "ED"] <- c(0, 0, 0, 0, 0, 0, 0,(1-ED.rem), min(p.ED_D[t-1]+p.H0C_D[t-1],1))
-    # m.p.it[,M_it == "Hosp"] <- c(0, 0, 0, 0, 0, 0, 0,(1-Hosp.rem), min(p.Hosp_D[t-1]+p.H0C_D[t-1],1))
-    # m.p.it[,M_it == "SEVR"] <- c(0, 0, p.SEVR_H1*p.H1_AC, p.SEVR_H1*(1-p.H1_AC), 0, 0, 0, 1-SEVR.rem, p.H0C_D[t-1])
-    # m.p.it[,M_it == "D"]  <- c(0, 0, 0, 0, 0, 0, 0, 0, 1)
-    # 
-    # ifelse(round(colSums(m.p.it), digits=10)==1, return(t(m.p.it)), print("Probabilities do not sum to 1")) # return the transition probabilities or produce an error
     
-    return(t(m.p.it))
+    ifelse(round(colSums(m.p.it), digits=10)==1, return(t(m.p.it)), print("Probabilities do not sum to 1")) # return the transition probabilities or produce an error
+    
+    
   }       
   
-  # The Costs function estimates the costs at every cycle.
+  # Costs: function estimates the costs at every cycle.
   Costs <- function (M_it) {
     
-    # M_it: health state occupied by individual i at cycle t (character variable)
+    # M_it: health state occupied by individual i at cycle t (character variable) for example ("H0")
     
-    c.it <- 0                                  # by default the cost for everyone is zero 
-    c.it[M_it == "H0C"]  <- 0
-    c.it[M_it == "H0NC"]  <-  c.AU + c.prodAU
-    c.it[M_it == "H1C"]  <- c.ICS_SABA + c.HCP + c.timeHCP
-    c.it[M_it == "H1NC"]  <- c.ICS_SABA + c.HCP + c.timeHCP + c.AU + c.prodAU
-    c.it[M_it == "SCS"]  <- c.SCS + c.prodSCS
-    c.it[M_it == "ED"]  <-  c.ED + c.prodED
-    c.it[M_it == "Hosp"]  <- c.Hosp + c.prodHosp
-    c.it[M_it == "SEVR"]  <- c.ICS_SABA + c.HCP + c.timeHCP + c.AU + c.prodAU
-    c.it[M_it == "D"]  <- 0
+    c.it <- 0  # by default the cost for everyone is zero 
+    c.it[M_it == "c2"]  <- c.params["c2"]
+    c.it[M_it == "c3a"]  <- c.params["c3a"]
+    c.it[M_it == "c3b"]  <- c.params["c3b"]
+    c.it[M_it == "c4"]  <- c.params["c4"]
+    c.it[M_it == "c5"]  <- c.params["c5"]
+    c.it[M_it == "d"]  <- c.params["d"]
     
     return(c.it)        		                   # return the costs
   }
   
   
-  # The Effs function to update the utilities at every cycle.
+  # Effs: function to update the utilities at every cycle.
   Effs <- function (M_it, cl = 1) {
     # M_it: health state occupied by individual i at cycle t (character variable)
     # Trt:  is the individual treated? (default is FALSE) 
     # cl:   cycle length (default is 1)
     
-    u.it <- 0                      # by default the utility for everyone is zero
-    u.it[M_it == "H0C"]  <- u.H0    
-    u.it[M_it == "H0NC"]  <- u.H0 + du.AU 
-    u.it[M_it == "H1C"]  <- u.H1    
-    u.it[M_it == "H1NC"]  <- u.H1 + du.AU    
-    u.it[M_it == "SCS"]  <- u.SCS      
-    u.it[M_it == "ED"]  <- u.ED      
-    u.it[M_it == "Hosp"]  <- u.Hosp      
-    u.it[M_it == "SEVR"]  <- u.H1 + du.AU     
-    u.it[M_it == "D"]  <- 0     
+    u.it <- 0  # by default the utility for everyone is zero 
+    u.it[M_it == "c2"]  <- u.params["c2"]
+    u.it[M_it == "c3a"]  <- u.params["c3a"]
+    u.it[M_it == "c3b"]  <- u.params["c3b"]
+    u.it[M_it == "c4"]  <- u.params["c4"]
+    u.it[M_it == "c5"]  <- u.params["c5"]
+    u.it[M_it == "d"]  <- u.params["d"]
+    
+    return(u.it)        		                   # return the costs
     
     QALYs <-  u.it * cl            # calculate the QALYs during cycle t
     return(QALYs)                  # return the QALYs
@@ -412,23 +411,27 @@ MicroSim <- function(v.M_1, n.i, n.t, v.n, d.c, d.e, TR.out = TRUE, TS.out = TRU
   # Matrix      
   
   # create the matrix capturing the state name/costs/health outcomes for all individuals at each time point 
-  m.M <- m.C <- m.E <-  matrix(nrow = n.i, ncol = n.t + 1, 
+  m.M <- m.C <- m.E <-  matrix(nrow = n.i, ncol = args[["n.t"]] + 1, 
                                dimnames = list(paste("ind", 1:n.i, sep = " "), 
-                                               paste("cycle", 0:n.t, sep = " ")))  
+                                               paste("cycle", 0:args[["n.t"]], sep = " ")))  
   
-  m.M[,1:2] <- v.M_1                     # indicate the initial health state
+  m.M[, 1] <- v.M_1                  # indicate the initial health state 
+  
+  # TODO: double check the transitions make sense
+  
   
   set.seed(seed)                  # set the seed for every individual for the random number generator
-  m.C[, 1:2] <- Costs(m.M[, 1:2])  # estimate costs per individual for the initial health state
-  m.E[, 1:2] <- Effs (m.M[, 1:2])  # estimate QALYs per individual for the initial health state
+  m.C[, 1] <- Costs(m.M[, 1])  # estimate costs per individual for the initial health state
+  m.E[, 1] <- Effs (m.M[, 1])  # estimate QALYs per individual for the initial health state
   
-  for (t in 2:n.t) {
-    m.p <- Probs(m.M[, t])           # calculate the transition probabilities at cycle t 
+  for (t in 2:args[["n.t"]]) {
     
-    m.M[, t + 1] <- samplev( prob = m.p, m = 1)  # sample the next health state and store that state in matrix m.M 
-    m.C[, t + 1] <- Costs(m.M[, t + 1])   # estimate costs per individual during cycle t + 1 conditional on treatment
-    m.E[, t + 1] <- Effs( m.M[, t + 1])   # estimate QALYs per individual during cycle t + 1 conditional on treatment
-    cat('\r', paste(round(t/n.t * 100), "% done", sep = " "))       # display the progress of the simulation
+    m.p <- Probs(m.M[, t - 1])           # calculate the transition probabilities at cycle t 
+    
+    m.M[, t] <- samplev(prob = m.p, m = 1)  # sample the next health state and store that state in matrix m.M 
+    m.C[, t] <- Costs(m.M[, t - 1])   # estimate costs per individual during cycle t + 1 conditional on treatment
+    m.E[, t] <- Effs( m.M[, t - 1])   # estimate QALYs per individual during cycle t + 1 conditional on treatment
+    cat('\r', paste(round(t/args[["n.t"]] * 100), "% done", sep = " "))       # display the progress of the simulation
     
   } # close the loop for the time points 
   

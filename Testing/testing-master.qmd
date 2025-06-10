@@ -87,9 +87,9 @@ res = T
 # 
 # # parameter_sheet = test
 
-n.i = 100
+n.i = 150
 model = f_markov
-
+t = 3
 
   model_parameters = model(parameter_list = param$base,
                            mortality_data = mort,
