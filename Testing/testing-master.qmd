@@ -16,14 +16,15 @@ source("R/global.R")
 # 1. Raw File
 ```{r}
 
-# Reading in parameters
+# param_raw: Reading in parameters
   param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param")
 
 
-# Reading in CPI
+# cpi: Reading in CPI
   cpi = read.csv("Input/cpi2000_2025.csv")
 
-
+# mort: moratlity dataset
+  mort = read.csv("Input/mortality_2023.csv")
 
 ```
 
@@ -33,7 +34,7 @@ source("R/data-processing.R")
 
 # ---- Data pre-processing ---- 
 
-#: Formating CPI data
+# cpi: Formating CPI data
   cpi = cpi %>% 
     filter(`Products.and.product.groups` == "All-items") %>% 
     select(REF_DATE, `Products.and.product.groups`, VALUE) %>% 
@@ -42,15 +43,27 @@ source("R/data-processing.R")
            cpi_year = VALUE)
       
   
-#: Adjusting cost parameters with CPI
+# param_raw: Adjusting cost parameters with CPI
   param_raw = f_costAdj(data = param_raw,
                         index = cpi,
                         adj_year = 2024)
 
-#: Raw parameters in list form   
+  
+# l_param_raw: Raw parameters in list form   
   l_param_raw <- setNames(as.list(param_raw$value), param_raw$param_name)
   
-
+# mort: 
+  mort  = mort %>% 
+    select(REF_DATE, `Age.group`, VALUE, Sex, GEO) %>% 
+    rename(ref_year = REF_DATE,
+           age_char = `Age.group`,
+           prob_death = VALUE,
+           gender = Sex,
+           geo = GEO
+           ) %>% 
+    mutate(age = parse_number(age_char)) %>% 
+    filter(ref_year == 2023)
+  
 # ---- Parameter sheets ----    
   param = list(
                base = f_gen_base(parameter_list = l_param_raw)
@@ -60,43 +73,50 @@ source("R/data-processing.R")
 
 # 3. Models
 ```{r}
-# source("R/f_models.R")
+source("R/models.R")
 
-parameter_list = param$base
-p.d = 0.05
+# trt = T
+# # parameter_list = param$base
+# # p.d = 0.05
+# # mortality_data = mort
+# # i = 3
+# 
+# f_markov(parameter_list = param$base,
+#          mortality_data = mort)
+# 
+# f_markov(parameter_list = param$base,
+#          mortality_data = mort,
+#          trt = T)
+# 
+# # Wrapper
+# 
+# # n_sim = 6
+# parameter_sheet = param$base
+# 
+# # test <- bind_rows(param$base, param$base[1, ][rep(1, n_sim - 1), ])  # duplicates row 3 five times
+# 
+# # parameter_sheet = test
 
+n.i = 100
+model = f_markov
+
+
+  model_parameters = model(parameter_list = param$base,
+                           mortality_data = mort,
+                           trt = T,
+                           res = T)
 ```
 
 # 4. Analysis 
 ```{r}
 source("R/analysis-core.R")
 
-  analysisPerPt <- list(
-               base = f_analysisBase(param = param$base,
-                                     model = f_costModel),
-               
-               scenario = f_analysisScenario(param = param$scenario,
-                                             model = f_wrapper),
-               
-               dsa = f_analysisDSA(param = param$dsa,
-                                   model = f_wrapper),
-               
-               kcc = f_analysisKCC(param = param$base,
-                                   model = f_kcc_markov))
+  analysis <- list(
+               base = f_analysisBase(input = param$base,
+                                     model = f_wrapper)
+               )
 
-#    
-  analysisPop = f_analysisPop(parameter_list = l_param,
-                              parameter_sheets = param,
-                              analysis = analysisPerPt,
-                              f_costModel = f_costModel)
- 
-#
-  analysisAll = list(
-    perPt = analysisPerPt,
-    pop = analysisPop)
-     
-#  
-  breakdownBase = f_breakdownBase(param = param$base)
+
 
 
   

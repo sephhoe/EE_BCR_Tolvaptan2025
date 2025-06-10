@@ -26,6 +26,50 @@ f_costAdj = function(data,
   return(out)  
 }
 
+# ---- Hazard ratio probability adjustment function ----
+f_probAdj <- function(p, HR = NULL, RR = NULL, t = 1) {
+# NOTE: Only works for exponential models (Markov) where the rate and hazards are constants
+  
+  
+#: Input validation
+  if (any(p > 1 | p < 0, na.rm = TRUE)) {
+    warning("Some values in 'p' are outside the range [0, 1]. Please check your input.")
+  } 
+  
+
+# HR: Hazard Ratio    
+  if(!is.null(HR)) {
+    #: Convert probabilities to hazards
+    h <- -log(1 - p) / t
+    
+    # Applyhazard ratio
+    h_prime <- h * HR
+    
+    # Convert back to probabilities
+    p_prime <- 1 - exp(-h_prime * t)
+  }
+    
+# RR: Rate Ratio    
+  if(!is.null(RR)) {
+  
+    #: Convert probabilities to hazards
+    r <- -log(1 - p) / t
+    
+    # Applyhazard ratio
+    r_prime <- r * RR
+    
+    # Convert back to probabilities
+    p_prime <- 1 - exp(-r_prime * t)
+  }   
+  
+# Output validation
+  if (any(p_prime > 1, na.rm = TRUE)) {
+    warning("Some adjusted probabilities exceed 1 — this may indicate an invalid combination of p and HR.")
+  }
+  
+  return(p_prime)
+}
+ 
 
 # ---- Base Parameters ----
 
