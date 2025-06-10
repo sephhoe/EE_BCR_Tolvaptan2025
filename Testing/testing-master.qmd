@@ -75,22 +75,12 @@ source("R/data-processing.R")
 ```{r}
 source("R/models.R")
 
-# trt = T
-# # parameter_list = param$base
-# # p.d = 0.05
-# # mortality_data = mort
-# # i = 3
-# 
-# f_markov(parameter_list = param$base,
-#          mortality_data = mort)
-# 
-# f_markov(parameter_list = param$base,
-#          mortality_data = mort,
-#          trt = T)
-# 
-# # Wrapper
-# 
-# # n_sim = 6
+trt = T
+parameter_list = param$base
+mortality_data = mort
+res = T
+
+
 # parameter_sheet = param$base
 # 
 # # test <- bind_rows(param$base, param$base[1, ][rep(1, n_sim - 1), ])  # duplicates row 3 five times
