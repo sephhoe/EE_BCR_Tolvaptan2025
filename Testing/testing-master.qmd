@@ -90,6 +90,7 @@ res = T
 n.i = 150
 model = f_markov
 t = 3
+seed = 1996
 
   model_parameters = model(parameter_list = param$base,
                            mortality_data = mort,
