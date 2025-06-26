@@ -321,13 +321,7 @@ samplev <- function (probs, m) {
 
 MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 1996) {
   
-  # Arguments:  
-  # v.M_1:   vector of initial states for individuals 
-  # n.i:     number of individuals
-  # n.t:     total number of cycles to run the model
-  # v.n:     vector of health state names
-  # d.c:     discount rate for costs
-  # d.e:     discount rate for health outcome (QALYs)
+# Arguments:  
   # TR.out:  should the output include a microsimulation trace? (default is TRUE)
   # TS.out:  should the output include a matrix of transitions between states? (default is TRUE)
   # Trt:     are the n.i individuals receiving treatment? (scalar with a Boolean value, default is FALSE)
@@ -337,18 +331,24 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   # Costs:   function for the estimation of cost state values
   # Effs:    function for the estimation of state specific health outcomes (QALYs)
   
-  
+
+# Reading in Model parameters  
+  model_parameters = model(parameter_list = param$base, mortality_data = mort, trt = T, res = T)
   
   m.State = model_parameters[["m.State"]]
   c.params = model_parameters[["v.c"]]
   u.params = model_parameters[["v.u"]]
   args = model_parameters[["args"]]
   
-  v.M_1 = rep("c2", n.i)
+# v.init: character vector of intial starting states proportion of individuals (v.M_1) * total individuals (n.i) applied to vector of health state names (v.n)  
+  n.i_breakdown = n.i * args[["v.M_1"]]
+  
+  v.init = rep(args[["v.n"]], n.i_breakdown)
   
   
-  # Probs: function that updates the transition probabilities of every cycle is shown below.
+# Probs: function that updates the transition probabilities of every cycle is shown below.
   Probs <- function(M_it) { 
+    
     # M_it:    health state occupied by individual i at cycle t (character variable) -- for example ("H0")
     
     m.p.it <- matrix(NA, args[["n.s"]], n.i)     # create vector of state transition probabilities
@@ -369,7 +369,7 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
     
   }       
   
-  # Costs: function estimates the costs at every cycle.
+# Costs: function estimates the costs at every cycle.
   Costs <- function (M_it) {
     
     # M_it: health state occupied by individual i at cycle t (character variable) for example ("H0")
@@ -386,7 +386,7 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   }
   
   
-  # Effs: function to update the utilities at every cycle.
+# Effs: function to update the utilities at every cycle.
   Effs <- function (M_it, cl = 1) {
     # M_it: health state occupied by individual i at cycle t (character variable)
     # Trt:  is the individual treated? (default is FALSE) 
@@ -407,17 +407,16 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   }
   
   
+# Matrix      
   
-  # Matrix      
-  
-  # create the matrix capturing the state name/costs/health outcomes for all individuals at each time point 
+## create the matrix capturing the state name/costs/health outcomes for all individuals at each time point 
   m.M <- m.C <- m.E <-  matrix(nrow = n.i, ncol = args[["n.t"]] + 1, 
                                dimnames = list(paste("ind", 1:n.i, sep = " "), 
                                                paste("cycle", 0:args[["n.t"]], sep = " ")))  
   
-  m.M[, 1] <- v.M_1                  # indicate the initial health state 
+  m.M[, 1] <- v.init                  # indicate the initial health state 
   
-  # TODO: double check the transitions make sense
+
   
   
   set.seed(seed)                  # set the seed for every individual for the random number generator
@@ -434,9 +433,13 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
     cat('\r', paste(round(t/args[["n.t"]] * 100), "% done", sep = " "))       # display the progress of the simulation
     
   } # close the loop for the time points 
+ 
+  # TODO: incorporrate the treatment effect
+  # TODO: compare icers
   
-  
-  #removing cycle 0
+# Results
+    
+## Removing cycle 0 to not calculate cost and benefits for first cycle
   m.M <- m.M[,-1]
   m.C <- m.C[,-1]
   m.E <- m.E[,-1]
