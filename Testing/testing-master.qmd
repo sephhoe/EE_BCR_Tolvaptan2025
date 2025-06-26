@@ -87,15 +87,12 @@ res = T
 # 
 # # parameter_sheet = test
 
-n.i = 150
+n.i = 10000
 model = f_markov
 t = 3
 seed = 1996
 
-  model_parameters = model(parameter_list = param$base,
-                           mortality_data = mort,
-                           trt = T,
-                           res = T)
+
 ```
 
 # 4. Analysis 
