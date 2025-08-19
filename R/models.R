@@ -7,6 +7,7 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
   parameter_list = as.list(parameter_list)
   
 # ---- Arguments ---- 
+  # TODO: consider removing cycle 0 for costs
   
 # v.M_1:   initial allocation of cohort across states  
   v.M_1 <- c(1, # c2
@@ -412,7 +413,7 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
 ## create the matrix capturing the state name/costs/health outcomes for all individuals at each time point 
   m.M <- m.C <- m.E <-  matrix(nrow = n.i, ncol = args[["n.t"]] + 1, 
                                dimnames = list(paste("ind", 1:n.i, sep = " "), 
-                                               paste("cycle", 0:args[["n.t"]], sep = " ")))  
+                                               paste("cycle", 0:args[["n.t"]], sep = "")))  
   
   m.M[, 1] <- v.init                  # indicate the initial health state 
   
@@ -423,26 +424,30 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   m.C[, 1] <- Costs(m.M[, 1])  # estimate costs per individual for the initial health state
   m.E[, 1] <- Effs (m.M[, 1])  # estimate QALYs per individual for the initial health state
   
-  for (t in 2:args[["n.t"]]) {
+  for (t in 2:(args[["n.t"]]+1)) { #TODO: fix this +1 
     
-    m.p <- Probs(m.M[, t - 1])           # calculate the transition probabilities at cycle t 
+    m.p <- Probs(m.M[, t - 1])           # calculate the transition probabilities at cycle t based on current state
     
     m.M[, t] <- samplev(prob = m.p, m = 1)  # sample the next health state and store that state in matrix m.M 
-    m.C[, t] <- Costs(m.M[, t - 1])   # estimate costs per individual during cycle t + 1 conditional on treatment
-    m.E[, t] <- Effs( m.M[, t - 1])   # estimate QALYs per individual during cycle t + 1 conditional on treatment
+    m.C[, t] <- Costs(m.M[, t ])   # estimate costs per individual during cycle t + 1 conditional on treatment
+    m.E[, t] <- Effs( m.M[, t])   # estimate QALYs per individual during cycle t + 1 conditional on treatment
     cat('\r', paste(round(t/args[["n.t"]] * 100), "% done", sep = " "))       # display the progress of the simulation
     
   } # close the loop for the time points 
  
+  # TODO: fix why cycle 59 does not have anything -- has something to do with the numbers of cycles ran
   # TODO: incorporrate the treatment effect
   # TODO: compare icers
   
 # Results
     
 ## Removing cycle 0 to not calculate cost and benefits for first cycle
-  m.M <- m.M[,-1]
+  # TODO: not correct to modify afterwards as cycle 1 is still taking the cost for cycle 0 here
+  # m.M <- m.M[,-1]
   m.C <- m.C[,-1]
   m.E <- m.E[,-1]
+ 
+# TODO: HALT here have not gone past here yet 
   
   tc <- m.C %*% v.dwc       # total (discounted) cost per individual
   te <- m.E %*% v.dwe       # total (discounted) QALYs per individual 

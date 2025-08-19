@@ -87,9 +87,10 @@ res = T
 # 
 # # parameter_sheet = test
 
+## current testing for microsimulation
 n.i = 10000
 model = f_markov
-t = 3
+t = 2
 seed = 1996
 
 
