@@ -1,13 +1,12 @@
 # ---- Markov Model ----
 
-f_markov = function(parameter_list, mortality_data, trt = F, res = F){
+m_markov = function(parameter_list, mortality_data, trt = F, res = F){
   
 # Reading in parameters   
-  # list2env(parameter_list, envir = environment())
   parameter_list = as.list(parameter_list)
   
 # ---- Arguments ---- 
-  # TODO: consider removing cycle 0 for costs
+  # TODO: change to 3 month cycles (divide RATE by 4)
   
 # v.M_1:   initial allocation of cohort across states  
   v.M_1 <- c(1, # c2
@@ -18,7 +17,7 @@ f_markov = function(parameter_list, mortality_data, trt = F, res = F){
              0) # d
 
 # n.t: Total number of cycles to run the model  
-  n.t   <- parameter_list[["th"]]  - 1 # Number of cycles (years), counting the initial year in the time horizon
+  n.t   <- parameter_list[["th"]]  # Number of cycles (years), counting the initial year in the time horizon
 
 # v.n: vector of health state names    
   v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "d")  
@@ -245,11 +244,7 @@ return(results)
 
 
 # ---- Wrapper function ----
-f_wrapper <- function(parameter_sheet,
-                      n_sim = 1,
-                      trt
-                      ){
-  
+f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model){
   
   
 # df_psa: Parameters
@@ -272,9 +267,7 @@ f_wrapper <- function(parameter_sheet,
     # mortality <- mort.list[[t]]
     
     # store results in row of results matrix
-    m_out[t,] <- f_markov(parameter_list = df_psa[t,],
-                          mortality_data = mort,
-                          trt = trt)
+    m_out[t,] <- model(parameter_list = df_psa[t,], mortality_data = mort, trt = trt)
     
   } # close model loop
   
@@ -293,49 +286,39 @@ f_wrapper <- function(parameter_sheet,
 
 
 # ---- Micro simulation ----
-
-
-
-samplev <- function (probs, m) {
-  # efficient implementation of the rMultinom() function of the Hmisc package ####
-  
-  d <- dim(probs)
-  n <- d[1]
-  k <- d[2]
-  lev <- dimnames(probs)[[2]]
-  if (!length(lev)) 
-    lev <- 1:k
-  ran <- matrix(lev[1], ncol = m, nrow = n)
-  U <- t(probs)
-  for(i in 2:k) {
-    U[i, ] <- U[i, ] + U[i - 1, ]
-  }
-  if (any((U[k, ] - 1) > 1e-05))
-    stop("error in multinom: probabilities do not sum to 1")
-  
-  for (j in 1:m) {
-    un <- rep(runif(n), rep(k, n))
-    ran[, j] <- lev[1 + colSums(un > U)]
-  }
-  ran
-}
-
-MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 1996) {
+m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i) {
   
 # Arguments:  
-  # TR.out:  should the output include a microsimulation trace? (default is TRUE)
-  # TS.out:  should the output include a matrix of transitions between states? (default is TRUE)
-  # Trt:     are the n.i individuals receiving treatment? (scalar with a Boolean value, default is FALSE)
-  # seed:    starting seed number for random number generator (default is 1)
-  # Makes use of:
+# TODO: spell out the model arguments
+  
+  # T.out:   should the output include a microsimulation trace (TR.out) and matrix of transitions between states (TS.out)
+  # Trt:     are the n.i individuals receiving treatment? 
+  # seed:    starting seed number for random number generator (default is 1996)
+  
+# Functions:
   # Probs:   function for the estimation of transition probabilities
   # Costs:   function for the estimation of cost state values
   # Effs:    function for the estimation of state specific health outcomes (QALYs)
   
 
-# Reading in Model parameters  
-  model_parameters = model(parameter_list = param$base, mortality_data = mort, trt = T, res = T)
+# Reading in parameters  
+## input: input parameters
+  input
+    
   
+## model_parameters: Model parameters  
+  
+  if(Trt){
+    # Treatment group
+    model_parameters = model(parameter_list = input, mortality_data = mort, trt = T, res = T) 
+    }
+  
+  else{
+    # Standard of care
+    model_parameters = model(parameter_list = input, mortality_data = mort, trt = F, res = T)  
+    
+  }
+   
   m.State = model_parameters[["m.State"]]
   c.params = model_parameters[["v.c"]]
   u.params = model_parameters[["v.u"]]
@@ -408,8 +391,34 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   }
   
   
-# Matrix      
+# Matrix  
+
+## Sampling function    
+  samplev <- function (probs, m) {
+    # efficient implementation of the rMultinom() function of the Hmisc package ####
+    
+    d <- dim(probs)
+    n <- d[1]
+    k <- d[2]
+    lev <- dimnames(probs)[[2]]
+    if (!length(lev)) 
+      lev <- 1:k
+    ran <- matrix(lev[1], ncol = m, nrow = n)
+    U <- t(probs)
+    for(i in 2:k) {
+      U[i, ] <- U[i, ] + U[i - 1, ]
+    }
+    if (any((U[k, ] - 1) > 1e-05))
+      stop("error in multinom: probabilities do not sum to 1")
+    
+    for (j in 1:m) {
+      un <- rep(runif(n), rep(k, n))
+      ran[, j] <- lev[1 + colSums(un > U)]
+    }
+    ran
+  }
   
+    
 ## create the matrix capturing the state name/costs/health outcomes for all individuals at each time point 
   m.M <- m.C <- m.E <-  matrix(nrow = n.i, ncol = args[["n.t"]] + 1, 
                                dimnames = list(paste("ind", 1:n.i, sep = " "), 
@@ -424,58 +433,94 @@ MicroSim <- function(model, TR.out = TRUE, TS.out = TRUE, Trt = FALSE, seed = 19
   m.C[, 1] <- Costs(m.M[, 1])  # estimate costs per individual for the initial health state
   m.E[, 1] <- Effs (m.M[, 1])  # estimate QALYs per individual for the initial health state
   
-  for (t in 2:(args[["n.t"]]+1)) { #TODO: fix this +1 
+  for (t in 2:(args[["n.t"]] + 1)) { 
+    # Have to run the extra cycle to calculate the last transition 
     
-    m.p <- Probs(m.M[, t - 1])           # calculate the transition probabilities at cycle t based on current state
-    
+    m.p <- Probs(m.M[, t - 1])           # calculate the transition probabilities at cycle t based on previous state
     m.M[, t] <- samplev(prob = m.p, m = 1)  # sample the next health state and store that state in matrix m.M 
     m.C[, t] <- Costs(m.M[, t ])   # estimate costs per individual during cycle t + 1 conditional on treatment
     m.E[, t] <- Effs( m.M[, t])   # estimate QALYs per individual during cycle t + 1 conditional on treatment
-    cat('\r', paste(round(t/args[["n.t"]] * 100), "% done", sep = " "))       # display the progress of the simulation
+    
+    cat('\r', paste(round(t/(args[["n.t"]]+1) * 100), "% done", sep = " "))  # display the progress of the simulation
     
   } # close the loop for the time points 
  
-  # TODO: fix why cycle 59 does not have anything -- has something to do with the numbers of cycles ran
-  # TODO: incorporrate the treatment effect
-  # TODO: compare icers
+  
+  
   
 # Results
     
-## Removing cycle 0 to not calculate cost and benefits for first cycle
-  # TODO: not correct to modify afterwards as cycle 1 is still taking the cost for cycle 0 here
+## Removal of cycle 0 (NOTE: Keeping cycle 0 because of cost of therapy in cycle 0)
+  
   # m.M <- m.M[,-1]
-  m.C <- m.C[,-1]
-  m.E <- m.E[,-1]
+  # m.C <- m.C[,-1]
+  # m.E <- m.E[,-1]
  
-# TODO: HALT here have not gone past here yet 
+## Totals  
+  tc <- m.C %*% args[["v.dwc"]]       # total (discounted) cost per individual
+  te <- m.E %*% args[["v.dwe"]]      # total (discounted) QALYs per individual 
   
-  tc <- m.C %*% v.dwc       # total (discounted) cost per individual
-  te <- m.E %*% v.dwe       # total (discounted) QALYs per individual 
-  
+## Means  
   tc_hat <- mean(tc)        # average (discounted) cost 
   te_hat <- mean(te)        # average (discounted) QALYs
   
-  if (TS.out == TRUE) {  # create a  matrix of transitions across states
+  if (T.out == TRUE) {  
+    
+
+## Transition Matrices        
+  # TS: create a matrix of transitions across states
     TS <- paste(m.M, cbind(m.M[, -1], NA), sep = "->") # transitions from one state to the other
     TS <- matrix(TS, nrow = n.i)
-    rownames(TS) <- paste("Ind",   1:n.i, sep = " ")   # name the rows 
-    colnames(TS) <- paste("Cycle", 1:n.t, sep = " ")   # name the columns 
+    rownames(TS) <- paste("Ind",   1:n.i, sep = "")   # name the rows 
+    colnames(TS) <- paste("cycle", 0:args[["n.t"]], sep = "")   # name the columns 
+    
+    
+    
+  # TR: create a trace from the individual trajectories   
+    TR <- t(apply(m.M, 2, function(x) table(factor(x, levels = args[["v.n"]], ordered = TRUE))))
+    TR <- TR / n.i                                       # create a distribution trace
+    rownames(TR) <- paste("cycle", 0:args[["n.t"]], sep = "")     # name the rows 
+    colnames(TR) <- args[["v.n"]]                                  # name the columns 
+    
+  # TC5: trace of time to ESRD (C5)  
+    TC5 = as_tibble(TS) %>% 
+      rownames_to_column("id") %>% 
+      pivot_longer(cols = starts_with("cycle"),
+                   names_to = "cycle",
+                   values_to = "state") %>% 
+      filter(state =="c4->c5") %>% 
+      mutate(cycle_no = as.numeric(str_extract(cycle, "\\d+")),
+             age = cycle_no + input[["base_age"]])
+    
+  # TD: trace of time to death    
+    TD = as_tibble(TS) %>% 
+      rownames_to_column("id") %>% 
+      pivot_longer(cols = starts_with("cycle"),
+                   names_to = "cycle",
+                   values_to = "state") %>% 
+      filter(stringr::str_detect(state, "->d")) %>% 
+      mutate(cycle_no = as.numeric(str_extract(cycle, "\\d+")),
+             age = cycle_no + input[["base_age"]]) %>% 
+      
+      # Taking when death appears first
+      group_by(id) %>% 
+      slice_min(age, n = 1) %>% 
+      ungroup()
+     
+    
   } else {
     TS <- NULL
-  }
-  
-  if (TR.out == TRUE) { # create a trace from the individual trajectories
-    TR <- t(apply(m.M, 2, function(x) table(factor(x, levels = v.n, ordered = TRUE))))
-    TR <- TR / n.i                                       # create a distribution trace
-    rownames(TR) <- paste("Cycle", 1:n.t, sep = " ")     # name the rows 
-    colnames(TR) <- v.n                                  # name the columns 
-  } else {
     TR <- NULL
   }
   
-  results <- list(m.M = m.M, m.C = m.C, m.E = m.E, tc = tc, te = te, tc_hat = tc_hat, te_hat = te_hat, TS = TS, TR = TR) # store the results from the simulation in a list  
-  return(results)  # return the results
   
+# Export  
+  results <- list(m.M = m.M, m.C = m.C, m.E = m.E,
+                  tc = tc, te = te, tc_hat = tc_hat, te_hat = te_hat,
+                  TS = TS, TR = TR, TC5 = TC5, TD = TD) # store the results from the simulation in a list  
+  
+  return(results)  # return the results
+
   
 }  # end of the MicroSim function  
 

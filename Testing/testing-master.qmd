@@ -75,24 +75,24 @@ source("R/data-processing.R")
 ```{r}
 source("R/models.R")
 
-trt = T
-parameter_list = param$base
-mortality_data = mort
-res = T
+# trt = T
+# parameter_list = param$base
+# mortality_data = mort
+# res = T
 
 
-# parameter_sheet = param$base
-# 
-# # test <- bind_rows(param$base, param$base[1, ][rep(1, n_sim - 1), ])  # duplicates row 3 five times
-# 
-# # parameter_sheet = test
+
+
 
 ## current testing for microsimulation
-n.i = 10000
-model = f_markov
-t = 2
-seed = 1996
-
+# n.i = 10000
+# model = m_markov
+# t = 2
+# Trt = T
+# seed = 1996
+# input = param$base
+# sim = m_MicroSim
+# t = MicroSim()
 
 ```
 
@@ -102,13 +102,18 @@ source("R/analysis-core.R")
 
   analysis <- list(
                base = f_analysisBase(input = param$base,
-                                     model = f_wrapper)
-               )
+                                     wrapper = f_wrapper,
+                                     model = m_markov),
+               
+               microSim = f_analysisMicroSim(input = param$base,
+                                             sim = m_MicroSim,
+                                             model = m_markov,
+                                             n.i = 1e5)
+                )
 
 
 
-
-  
+  # TODO: micro sim analysis and also get death and median age 
 ```
 
 
