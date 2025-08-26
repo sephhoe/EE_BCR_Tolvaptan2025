@@ -1,12 +1,13 @@
 # ---- Markov Model ----
 
-m_markov = function(parameter_list, mortality_data, trt = F, res = F){
+m_markov = function(parameter_list, mortality_data, cycle,
+                    trt = F, res = F){
   
 # Reading in parameters   
   parameter_list = as.list(parameter_list)
   
 # ---- Arguments ---- 
-  # TODO: change to 3 month cycles (divide RATE by 4)
+  # TODO: change to 3 month cycles (divide RATE by 4) -- adjust mortality
   
 # v.M_1:   initial allocation of cohort across states  
   v.M_1 <- c(1, # c2
@@ -17,7 +18,7 @@ m_markov = function(parameter_list, mortality_data, trt = F, res = F){
              0) # d
 
 # n.t: Total number of cycles to run the model  
-  n.t   <- parameter_list[["th"]]  # Number of cycles (years), counting the initial year in the time horizon
+  n.t   <- parameter_list[["th"]] * 1/(cycle)  # Number of cycles (years), counting the initial year in the time horizon
 
 # v.n: vector of health state names    
   v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "d")  

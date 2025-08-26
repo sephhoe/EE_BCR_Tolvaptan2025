@@ -26,6 +26,8 @@ source("R/global.R")
 # mort: moratlity dataset
   mort = read.csv("Input/mortality_2023.csv")
 
+# cycle    
+  cycle = 0.25
 ```
 
 # 2. Data Processing 
@@ -48,11 +50,17 @@ source("R/data-processing.R")
                         index = cpi,
                         adj_year = 2024)
 
+# param_raw: 3 months 
+  param_raw = f_cycleAdj(data = param_raw,
+                         cycle_prop = cycle)
+  
+  #TODO: correct utility value as well
   
 # l_param_raw: Raw parameters in list form   
   l_param_raw <- setNames(as.list(param_raw$value), param_raw$param_name)
   
 # mort: 
+  # TODO: correct the mortality probabilities too
   mort  = mort %>% 
     select(REF_DATE, `Age.group`, VALUE, Sex, GEO) %>% 
     rename(ref_year = REF_DATE,
@@ -62,7 +70,8 @@ source("R/data-processing.R")
            geo = GEO
            ) %>% 
     mutate(age = parse_number(age_char)) %>% 
-    filter(ref_year == 2023)
+    filter(ref_year == 2023) %>% 
+    uncount(weights = 1/cycle)
   
 # ---- Parameter sheets ----    
   param = list(
@@ -78,9 +87,15 @@ source("R/models.R")
 # trt = T
 # parameter_list = param$base
 # mortality_data = mort
+
 # res = T
 
 
+t = m_markov(parameter_list = param$base,
+         mortality_data = mort,
+         cycle = cycle,
+         trt = T,
+         res = T)
 
 
 

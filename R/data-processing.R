@@ -70,6 +70,28 @@ f_probAdj <- function(p, HR = NULL, RR = NULL, t = 1) {
   return(p_prime)
 }
  
+# ---- Cycle adjustment
+f_cycleAdj = function(data, cycle_prop){
+
+# cycle_prop: proportion out of 1 year (e.g., cycle_prop = 1 is 1 year, 0.25 = 3 months)    
+  
+  adjusted_data <- data %>%
+    
+    mutate(
+      value = case_when(
+        
+        # non-probability conversion
+        time == "year" & !is.na(time) & category != "probability" ~ value *cycle_prop,
+        
+        # probability conversion
+        time == "year" & !is.na(time) & category == "probability" ~ 1 - (1 - value)^cycle_prop,
+        TRUE ~ value
+      )
+    )
+  
+  return(adjusted_data)
+  
+}
 
 # ---- Base Parameters ----
 
