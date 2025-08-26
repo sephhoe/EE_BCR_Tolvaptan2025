@@ -23,18 +23,18 @@ source("R/global.R")
 # cpi: Reading in CPI
   cpi = read.csv("Input/cpi2000_2025.csv")
 
-# mort: moratlity dataset
+# mort_raw: reading in mortality dataset
   mort = read.csv("Input/mortality_2023.csv")
 
 # cycle    
-  cycle = 0.25
+  cycle = 1
 ```
 
 # 2. Data Processing 
 ```{r}
 source("R/data-processing.R")
 
-# ---- Data pre-processing ---- 
+# ---- Data pre-processing (Formatting) ---- 
 
 # cpi: Formating CPI data
   cpi = cpi %>% 
@@ -44,24 +44,8 @@ source("R/data-processing.R")
            item = `Products.and.product.groups`,
            cpi_year = VALUE)
       
-  
-# param_raw: Adjusting cost parameters with CPI
-  param_raw = f_costAdj(data = param_raw,
-                        index = cpi,
-                        adj_year = 2024)
-
-# param_raw: 3 months 
-  param_raw = f_cycleAdj(data = param_raw,
-                         cycle_prop = cycle)
-  
-  #TODO: correct utility value as well
-  
-# l_param_raw: Raw parameters in list form   
-  l_param_raw <- setNames(as.list(param_raw$value), param_raw$param_name)
-  
-# mort: 
-  # TODO: correct the mortality probabilities too
-  mort  = mort %>% 
+# mort: Formating mortality data
+  mort = mort %>% 
     select(REF_DATE, `Age.group`, VALUE, Sex, GEO) %>% 
     rename(ref_year = REF_DATE,
            age_char = `Age.group`,
@@ -70,12 +54,26 @@ source("R/data-processing.R")
            geo = GEO
            ) %>% 
     mutate(age = parse_number(age_char)) %>% 
-    filter(ref_year == 2023) %>% 
-    uncount(weights = 1/cycle)
+    filter(ref_year == 2023) 
+    
+
+
+# ---- Data adjustments ----  
+  
+# param_costAdj: Adjusting cost parameters with CPI
+  param_costAdj = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
+    
+  
+# cycleAdj: 3 months 
+  cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle_prop = cycle, mortality_data = mort)
+  
+
+# mort
+  mort = cycleAdj[["mort"]]
   
 # ---- Parameter sheets ----    
   param = list(
-               base = f_gen_base(parameter_list = l_param_raw)
+               base = f_gen_base(parameter = cycleAdj[["param"]])
                
                )
 ```
@@ -88,47 +86,50 @@ source("R/models.R")
 # parameter_list = param$base
 # mortality_data = mort
 
-# res = T
-
-
-t = m_markov(parameter_list = param$base,
-         mortality_data = mort,
-         cycle = cycle,
-         trt = T,
-         res = T)
+# TODO: create a constant probability for CKD decline rate
 
 
 
 ## current testing for microsimulation
 # n.i = 10000
 # model = m_markov
-# t = 2
-# Trt = T
+# # t = 2
+# # Trt = T
 # seed = 1996
 # input = param$base
-# sim = m_MicroSim
-# t = MicroSim()
 
+
+
+# ---- Running models ----
+
+  model_output <- list()
+
+# Base: base-case analysis
+  model_output[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle) %>% 
+    mutate(group = "trt")
+  
+  model_output[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle) %>% 
+    mutate(group = "soc")
+
+
+# Microsim
+  model_output[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = T)
+  model_output[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = F)
 ```
 
 # 4. Analysis 
 ```{r}
 source("R/analysis-core.R")
 
+# ---- Analysis ----
   analysis <- list(
-               base = f_analysisBase(input = param$base,
-                                     wrapper = f_wrapper,
-                                     model = m_markov),
                
-               microSim = f_analysisMicroSim(input = param$base,
-                                             sim = m_MicroSim,
-                                             model = m_markov,
-                                             n.i = 1e5)
+               base = f_analysisBase(model_output[["base"]]),
+               
+               microSim = f_analysisMicroSim(model_output[["microSim"]])
                 )
 
 
-
-  # TODO: micro sim analysis and also get death and median age 
 ```
 
 

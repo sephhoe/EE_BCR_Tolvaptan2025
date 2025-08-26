@@ -1,22 +1,12 @@
 
 
 # ---- Base case analysis ---- 
-f_analysisBase = function(input,
-                          wrapper,
-                          model){
-  
-  
-# trt: Treatment
-  trt = wrapper(parameter_sheet = input, model = model, trt = T) %>% 
-    mutate(group = "trt")
-  
-# soc: Standard of care  
-  soc = wrapper(parameter_sheet = input, model = model, trt = F) %>% 
-    mutate(group = "soc")
+f_analysisBase = function(model_output){
+
   
 
-# results:     
-  results = rbind(trt, soc) %>% 
+# results     
+  results = bind_rows(model_output) %>% 
     pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>% 
     mutate(delta_Costs = Costs_trt - Costs_soc,
            delta_QALYs = QALYs_trt - QALYs_soc,
@@ -29,19 +19,12 @@ f_analysisBase = function(input,
 
 
 # ---- Base case analysis ---- 
-f_analysisMicroSim = function(input,
-                              sim,
-                              model,
-                              n.i){
+f_analysisMicroSim = function(model_output){
   
 
-# trt = treatment    
-  trt = sim(model = model, n.i = n.i, input = input, Trt = T)
-  
-# soc = standard of care + 
-  soc = sim(model = model, n.i = n.i, input = input, Trt = F)
-  
-  
+trt =  model_output[["trt"]]   
+soc = model_output[["soc"]]  
+
 # results_long
   resultsTable <- function(sim_result) {
     

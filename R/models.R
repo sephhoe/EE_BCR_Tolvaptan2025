@@ -245,7 +245,7 @@ return(results)
 
 
 # ---- Wrapper function ----
-f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model){
+f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model, mortality_data, cycle){
   
   
 # df_psa: Parameters
@@ -268,7 +268,7 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model){
     # mortality <- mort.list[[t]]
     
     # store results in row of results matrix
-    m_out[t,] <- model(parameter_list = df_psa[t,], mortality_data = mort, trt = trt)
+    m_out[t,] <- model(parameter_list = df_psa[t,], mortality_data = mortality_data, cycle = cycle, trt = trt)
     
   } # close model loop
   
@@ -287,7 +287,7 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model){
 
 
 # ---- Micro simulation ----
-m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i) {
+m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle) {
   
 # Arguments:  
 # TODO: spell out the model arguments
@@ -311,12 +311,12 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i) {
   
   if(Trt){
     # Treatment group
-    model_parameters = model(parameter_list = input, mortality_data = mort, trt = T, res = T) 
+    model_parameters = model(parameter_list = input, mortality_data = mort, trt = T, res = T, cycle = cycle) 
     }
   
   else{
     # Standard of care
-    model_parameters = model(parameter_list = input, mortality_data = mort, trt = F, res = T)  
+    model_parameters = model(parameter_list = input, mortality_data = mort, trt = F, res = T, cycle = cycle)  
     
   }
    

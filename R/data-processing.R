@@ -71,11 +71,14 @@ f_probAdj <- function(p, HR = NULL, RR = NULL, t = 1) {
 }
  
 # ---- Cycle adjustment
-f_cycleAdj = function(data, cycle_prop){
+f_cycleAdj = function(parameter, cycle_prop = 1, mortality_data){
 
-# cycle_prop: proportion out of 1 year (e.g., cycle_prop = 1 is 1 year, 0.25 = 3 months)    
-  
-  adjusted_data <- data %>%
+# Arguments  
+  # parameter_sheet: reads in the parameter sheet that will be adjusted   
+  # cycle_prop: proportion out of 1 year (e.g., cycle_prop = 1 is 1 year, 0.25 = 3 months)    
+ 
+# adjusted_parameter_sheet: cycle correction
+  adjusted_parameter <- parameter %>%
     
     mutate(
       value = case_when(
@@ -89,13 +92,30 @@ f_cycleAdj = function(data, cycle_prop){
       )
     )
   
-  return(adjusted_data)
+# adjusted_mortality_data: cycle correction
+  adjusted_mortality_data = mortality_data %>% 
+    mutate(prob_death = 1 - (1 - prob_death)^cycle_prop) %>% 
+    uncount(weights = 1/cycle)
+    
+  
+  cycle_adjusted_data = list(
+    param = adjusted_parameter,
+    mort =  adjusted_mortality_data
+  )
+    
+  
+  return(cycle_adjusted_data)
+  
+  
   
 }
 
 # ---- Base Parameters ----
 
-f_gen_base = function(parameter_list) {
+f_gen_base = function(parameter) {
+  
+# Conversion to list form   
+  parameter_list = setNames(as.list(parameter$value), parameter$param_name)  
   
   col_names <- names(parameter_list)
   
