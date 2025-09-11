@@ -68,13 +68,13 @@ m_markov = function(parameter_list, mortality_data, cycle,
   if(trt) {
   
   # Treatment effect modification   
-    parameter_list[["p.c2_c3a"]] = f_probAdj(p = parameter_list[["p.c2_c3a"]], RR = parameter_list[["rr.tolv"]])
+    parameter_list[["p.c2_c3a"]] = parameter_list[["p.c2_c3a.trt"]]
     
-    parameter_list[["p.c3a_c3b"]] = f_probAdj(p = parameter_list[["p.c3a_c3b"]], RR = parameter_list[["rr.tolv"]])
+    parameter_list[["p.c3a_c3b"]] = parameter_list[["p.c3a_c3b.trt"]]
     
-    parameter_list[["p.c3b_c4"]] = f_probAdj(p = parameter_list[["p.c3b_c4"]], RR = parameter_list[["rr.tolv"]])
+    parameter_list[["p.c3b_c4"]] = parameter_list[["p.c3b_c4.trt"]]
     
-    parameter_list[["p.c4_c5"]] = f_probAdj(p = parameter_list[["p.c4_c5"]], RR = parameter_list[["rr.tolv"]])
+    parameter_list[["p.c4_c5"]] = parameter_list[["p.c4_c5.trt"]]
     
     
   # TODO: build in adherence here  
@@ -84,6 +84,16 @@ m_markov = function(parameter_list, mortality_data, cycle,
     
   # Setting treatment costs to 0  
     parameter_list[["c.tolv"]] = 0
+    
+    # Treatment effect modification   
+    parameter_list[["p.c2_c3a"]] = parameter_list[["p.c2_c3a.soc"]]
+    
+    parameter_list[["p.c3a_c3b"]] = parameter_list[["p.c3a_c3b.soc"]]
+    
+    parameter_list[["p.c3b_c4"]] = parameter_list[["p.c3b_c4.soc"]]
+    
+    parameter_list[["p.c4_c5"]] = parameter_list[["p.c4_c5.soc"]]
+    
     
   }
   
