@@ -64,18 +64,23 @@ source("R/data-processing.R")
   param_costAdj = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
     
   
-# cycleAdj: 3 months 
-  cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle_prop = cycle, mortality_data = mort)
+# cycleAdj: 
+  input_cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle_prop = cycle, mortality_data = mort)
   
 
 # mort
-  mort = cycleAdj[["mort"]]
+  mort = input_cycleAdj[["mort"]]
   
 # ---- Parameter sheets ----    
   param = list(
-               base = f_gen_base(parameter = cycleAdj[["param"]])
+               base = f_gen_base(parameter = input_cycleAdj[["param"]]),
+               dsa  = f_gen_dsa(parameter = input_cycleAdj[["param"]], fxn_gen = f_gen_base, dsa_names = c("c.tolv"))
                
                )
+  
+  
+  
+  # TODO: create PSA
 ```
 
 # 3. Models
@@ -85,8 +90,6 @@ source("R/models.R")
 # trt = T
 # parameter_list = param$base
 # mortality_data = mort
-
-# TODO: create a constant probability for CKD decline rate
 
 
 
@@ -120,7 +123,7 @@ source("R/models.R")
 # 4. Analysis 
 ```{r}
 source("R/analysis-core.R")
-
+# TODO: create DSA analysis
 # ---- Analysis ----
   analysis <- list(
                
