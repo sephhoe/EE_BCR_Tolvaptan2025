@@ -18,7 +18,8 @@ f_analysisBase = function(model_output){
 
 
 
-# ---- Base case analysis ---- 
+
+# ---- Microsimulation ---- 
 f_analysisMicroSim = function(model_output){
   
 
@@ -80,4 +81,32 @@ soc = model_output[["soc"]]
 
   return(results_list)
   
+}
+
+
+
+# ---- Deterministic sensitivity analysis (DSA) ----
+f_analysisDSA = function(model_output, dsa_names){
+  
+  
+# 1: Adding DSA variables and levels results (DSA parameters formated so that low is always first)  
+  dsa_outcomes = lapply(model_output, function(df){
+    
+    df %>% mutate(parameter = rep(dsa_names, each = 2),
+                  level = rep(c("low","high"), length.out = n()))
+    
+  }) 
+   
+# 2: resultsDSA
+  resultsDSA <- bind_rows(dsa_outcomes) %>% 
+    select(parameter, level, group, Costs, QALYs) %>%
+    pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>%
+    mutate(
+      dCost = Costs_trt - Costs_soc,
+      dQALY = QALYs_trt - QALYs_soc,
+      icer = dCost/dQALY
+    )
+  
+  
+  return(resultsDSA)
 }

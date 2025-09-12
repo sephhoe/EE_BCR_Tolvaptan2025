@@ -134,7 +134,7 @@ f_gen_base = function(parameter) {
   
 }
 
-# ---- Determinististic Sensitivity Analysis Parameters
+# ---- Deterministic Sensitivity Analysis Parameters ----
 
 f_gen_dsa <- function(parameter, fxn_gen, dsa_names) {
   

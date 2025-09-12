@@ -283,10 +283,13 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model, mortality_data, cy
   } # close model loop
   
   
-  #-- Return results --#
+#-- Return results --#
   
   # convert matrix to dataframe (for plots)
   df_out <- as.data.frame(m_out) 
+  
+  
+## -- Output -- ##    
   
   # output the dataframe from the function  
   return(df_out) 

@@ -28,6 +28,9 @@ source("R/global.R")
 
 # cycle    
   cycle = 1
+  
+# DSA variables
+  dsa_vars = c("c.tolv", "c.c2")
 ```
 
 # 2. Data Processing 
@@ -74,7 +77,7 @@ source("R/data-processing.R")
 # ---- Parameter sheets ----    
   param = list(
                base = f_gen_base(parameter = input_cycleAdj[["param"]]),
-               dsa  = f_gen_dsa(parameter = input_cycleAdj[["param"]], fxn_gen = f_gen_base, dsa_names = c("c.tolv"))
+               dsa  = f_gen_dsa(parameter = input_cycleAdj[["param"]], fxn_gen = f_gen_base, dsa_names = dsa_vars)
                
                )
   
@@ -93,43 +96,56 @@ source("R/models.R")
 
 
 
-## current testing for microsimulation
-# n.i = 10000
+# ## current testing for microsimulation
+# # n.i = 10000
 # model = m_markov
-# # t = 2
-# # Trt = T
-# seed = 1996
-# input = param$base
-
+# trt = T
+# mortality_data = mort
+# n_sim = 2
+# parameter_sheet = param$dsa
+# 
+# # # t = 2
+# # # Trt = T
+# # seed = 1996
+# # input = param$base
 
 
 # ---- Running models ----
 
-  model_output <- list()
+  outcomes <- list()
 
 # Base: base-case analysis
-  model_output[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle) %>% 
+  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle) %>% 
     mutate(group = "trt")
   
-  model_output[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle) %>% 
+  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle) %>% 
+    mutate(group = "soc")
+  
+# dsa: deterministic sensitivity analysis
+  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = T, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle) %>% 
+    mutate(group = "trt")
+  
+    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = F, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle) %>% 
     mutate(group = "soc")
 
 
 # Microsim
-  model_output[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = T)
-  model_output[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = F)
+  outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = T)
+  outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = F)
 ```
 
 # 4. Analysis 
 ```{r}
 source("R/analysis-core.R")
-# TODO: create DSA analysis
+
 # ---- Analysis ----
   analysis <- list(
                
-               base = f_analysisBase(model_output[["base"]]),
+               base = f_analysisBase(model_output = outcomes[["base"]]),
                
-               microSim = f_analysisMicroSim(model_output[["microSim"]])
+               dsa = f_analysisDSA(model_output = outcomes[["dsa"]], dsa_names = dsa_vars),
+               
+               microSim = f_analysisMicroSim(model_output = outcomes[["microSim"]])
                 )
 
 
@@ -140,23 +156,15 @@ source("R/analysis-core.R")
 ```{r}
 source("R/output.R")
 
-#
-  plotTornado = f_plotExport(parameter_list = l_param,
-                             analysis = analysisAll)
+  reportOutput = list()
 
-#   
-   tableExport = f_tableExport(parameter_table = param_raw,
-                               analysis = analysisAll,
-                               breakdown = breakdownBase)
+# ---- Tornado Plot ----
+  reportOutput[["tornado"]] = plot_tornado(df = analysis[["dsa"]], parameter_names = dsa_vars,
+                                               outcome_name = "icer", base_outcome = analysis[["base"]]$icer)
+
   
-#  
-  reportParams = f_reportParams(analysis = analysisAll,
-                                plots = plotTornado,
-                                tables = tableExport,
-                                breakdown = breakdownBase, 
-                                parameter_sheet = l_param)
+  ggsave(paste0(save,"DSA Tornado Plot.png"), height = 7, width = 11, plot = reportOutput[["tornado"]]$plot, dpi=300)
   
-  save(reportParams, file = paste0(save, "reportParams.RData"))
 
 ```
 
