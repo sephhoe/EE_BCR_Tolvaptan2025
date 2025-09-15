@@ -60,6 +60,7 @@ source("R/data-processing.R")
     filter(ref_year == 2023) 
     
 
+  
 
 # ---- Data adjustments ----  
   
@@ -71,43 +72,36 @@ source("R/data-processing.R")
   input_cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle_prop = cycle, mortality_data = mort)
   
 
-# mort
+
+
+  
+  
+  
+  # TODO: change probability calculation in R; create PSA
+```
+
+# 3. Input Generation
+```{r}
+source("R/input-generation.R")
+
+# ---- Parameter sheets ----    
+  # mort
   mort = input_cycleAdj[["mort"]]
   
-# ---- Parameter sheets ----    
+  # param
   param = list(
                base = f_gen_base(parameter = input_cycleAdj[["param"]]),
                dsa  = f_gen_dsa(parameter = input_cycleAdj[["param"]], fxn_gen = f_gen_base, dsa_names = dsa_vars)
                
                )
-  
-  
-  
-  # TODO: create PSA
+
 ```
 
-# 3. Models
+
+# 4. Models
 ```{r}
 source("R/models.R")
 
-# trt = T
-# parameter_list = param$base
-# mortality_data = mort
-
-
-
-# ## current testing for microsimulation
-# # n.i = 10000
-# model = m_markov
-# trt = T
-# mortality_data = mort
-# n_sim = 2
-# parameter_sheet = param$dsa
-# 
-# # # t = 2
-# # # Trt = T
-# # seed = 1996
-# # input = param$base
 
 
 # ---- Running models ----
@@ -134,7 +128,7 @@ source("R/models.R")
   outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = F)
 ```
 
-# 4. Analysis 
+# 5. Analysis 
 ```{r}
 source("R/analysis-core.R")
 
@@ -152,7 +146,7 @@ source("R/analysis-core.R")
 ```
 
 
-# 5. Output
+# 6 Output
 ```{r}
 source("R/output.R")
 

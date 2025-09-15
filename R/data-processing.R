@@ -70,7 +70,7 @@ f_probAdj <- function(p, HR = NULL, RR = NULL, t = 1) {
   return(p_prime)
 }
  
-# ---- Cycle adjustment
+# ---- Cycle adjustment ----
 f_cycleAdj = function(parameter, cycle_prop = 1, mortality_data){
 
 # Arguments  
@@ -110,75 +110,29 @@ f_cycleAdj = function(parameter, cycle_prop = 1, mortality_data){
   
 }
 
-# ---- Base Parameters ----
 
-f_gen_base = function(parameter) {
-  
-# Conversion to list form   
-  parameter_list = setNames(as.list(parameter$value), parameter$param_name)  
-  
-  col_names <- names(parameter_list)
-  
-  df_base <- data.frame(matrix(NA, nrow = 1, ncol = length(col_names),
-                               dimnames = list(NULL, col_names)),
-                        stringsAsFactors = FALSE)
-  
-  # Loop through each variable in the parameter_list and extract the S3 value (mean)
-  for (variable_name in names(parameter_list)) {
-    
-    S3 <- parameter_list[[variable_name]]
-    df_base[[variable_name]] <- S3
-  }
-  
-  return(df_base)
-  
-}
+# 
 
-# ---- Deterministic Sensitivity Analysis Parameters ----
 
-f_gen_dsa <- function(parameter, fxn_gen, dsa_names) {
-  
-  # Generating base parameter  
-  df = fxn_gen(parameter)
-  
-  # Modification  
-  r = c(0.8, 1.2)
-  
-  
-  
-  # Initialize an empty list to store the new rows
-  dsa_rows <- list()
-  
-  # Iterate over each column (parameter) to modify its value by ±20%
-  
-  for (param in names(df)) {
-    
-    # Low end 
-    df_low <- df # getting the base
-    df_low[[param]] <- df[[param]] * r[1]
-    
-    df_low <- df_low %>%
-      mutate(parameter = param,
-             level = "low") # labeling row with parameter and level
-    
-    
-    # High end   
-    df_high <- df
-    df_high[[param]] <- df[[param]] * r[2]
-    
-    df_high <- df_high %>%
-      mutate(parameter = param,
-             level = "high") # labeling row with parameter and level
-    
-    # Append the modified rows to the list
-    dsa_rows <- append(dsa_rows, list(df_low, df_high))
-  }
-  
-  # Combine the original dataframe with the new rows
-  paramDsa <- do.call(rbind, dsa_rows) %>%
-    filter(parameter %in% dsa_names)
-  
-  return(paramDsa)  
-  
-}
+eGFR_c2 = param_raw$value[param_raw$param_name == "eGFR_c2"]
 
+r.ckd_tolv = param_raw$value[param_raw$param_name == "r.ckd_tolv"]
+r.ckd = param_raw$value[param_raw$param_name == "r.ckd"]
+
+
+
+t = param_raw %>% 
+  mutate(value_unadj = case_when(
+
+  # trt    
+    param_name == "p.c2_c3a.trt"  ~  1 - exp(r.ckd_tolv/(eGFR_c2 - 60)),
+    param_name == "p.c3a_c3b.trt"  ~  1 - exp(r.ckd_tolv/(60 - 45)),
+    param_name == "p.c3b_c4.trt"  ~  1 - exp(r.ckd_tolv/(45 - 30)),
+    param_name == "p.c4_c5.trt"  ~  1 - exp(r.ckd_tolv/(30 - 15 )),
+    
+    TRUE ~ value_unadj
+    
+    
+    
+    
+  ))
