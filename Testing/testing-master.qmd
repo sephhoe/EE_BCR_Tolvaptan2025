@@ -27,7 +27,7 @@ source("R/global.R")
   mort = read.csv("Input/mortality_2023.csv")
 
 # cycle    
-  cycle = 1
+  cycle_prop = 1
   
 # DSA variables
   dsa_vars = c("c.tolv", "c.c2")
@@ -69,15 +69,11 @@ source("R/data-processing.R")
     
   
 # cycleAdj: 
-  input_cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle_prop = cycle, mortality_data = mort)
-  
-
-
-
+  input_cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle = cycle_prop, mortality_data = mort)
   
   
   
-  # TODO: change probability calculation in R; create PSA
+  # TODO: create PSA
 ```
 
 # 3. Input Generation
@@ -109,23 +105,23 @@ source("R/models.R")
   outcomes <- list()
 
 # Base: base-case analysis
-  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle) %>% 
+  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle_prop) %>% 
     mutate(group = "trt")
   
-  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle) %>% 
+  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle_prop) %>% 
     mutate(group = "soc")
   
 # dsa: deterministic sensitivity analysis
-  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = T, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle) %>% 
+  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = T, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle_prop) %>% 
     mutate(group = "trt")
   
-    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = F, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle) %>% 
+    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = F, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle_prop) %>% 
     mutate(group = "soc")
 
 
 # Microsim
-  outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = T)
-  outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle, Trt = F)
+  outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = T)
+  outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = F)
 ```
 
 # 5. Analysis 

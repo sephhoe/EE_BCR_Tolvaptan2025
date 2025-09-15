@@ -68,17 +68,15 @@ m_markov = function(parameter_list, mortality_data, cycle,
   if(trt) {
   
     
+    p.c2_c3a =  1 - exp(parameter_list[["r.ckd_tolv"]]/(parameter_list[["eGFR_c2"]] - 60))
     
-    p.c2_c3a = parameter_list[["p.c2_c3a.trt"]]
+    p.c3a_c3b = 1 - exp(parameter_list[["r.ckd_tolv"]]/(60 - 45))
     
-    p.c3a_c3b = parameter_list[["p.c3a_c3b.trt"]]
+    p.c3b_c4 = 1 - exp(parameter_list[["r.ckd_tolv"]]/(45 - 30))
     
-    p.c3b_c4 = parameter_list[["p.c3b_c4.trt"]]
-    
-    p.c4_c5 = parameter_list[["p.c4_c5.trt"]]
+    p.c4_c5 = 1 - exp(parameter_list[["r.ckd_tolv"]]/(30 - 15))
     
     
-  
     
     
   } else{
@@ -87,14 +85,14 @@ m_markov = function(parameter_list, mortality_data, cycle,
     parameter_list[["c.tolv"]] = 0
     
     # Treatment effect modification   
-    p.c2_c3a = parameter_list[["p.c2_c3a.soc"]]
     
-    p.c3a_c3b = parameter_list[["p.c3a_c3b.soc"]]
+    p.c2_c3a =  1 - exp(parameter_list[["r.ckd"]]/(parameter_list[["eGFR_c2"]] - 60))
     
-    p.c3b_c4 = parameter_list[["p.c3b_c4.soc"]]
+    p.c3a_c3b = 1 - exp(parameter_list[["r.ckd"]]/(60 - 45))
     
-    p.c4_c5 = parameter_list[["p.c4_c5.soc"]]
+    p.c3b_c4 = 1 - exp(parameter_list[["r.ckd"]]/(45 - 30))
     
+    p.c4_c5 = 1 - exp(parameter_list[["r.ckd"]]/(30 - 15))
     
   }
   
@@ -501,21 +499,21 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
     TC5 = as_tibble(TS) %>% 
       rownames_to_column("id") %>% 
       pivot_longer(cols = starts_with("cycle"),
-                   names_to = "cycle",
+                   names_to = "cycle_name",
                    values_to = "state") %>% 
       filter(state =="c4->c5") %>% 
-      mutate(cycle_no = as.numeric(str_extract(cycle, "\\d+")),
-             age = cycle_no + input[["base_age"]])
+      mutate(cycle_no = as.numeric(str_extract(cycle_name, "\\d+")),
+             age = cycle_no*cycle + input[["base_age"]])
     
   # TD: trace of time to death    
     TD = as_tibble(TS) %>% 
       rownames_to_column("id") %>% 
       pivot_longer(cols = starts_with("cycle"),
-                   names_to = "cycle",
+                   names_to = "cycle_name",
                    values_to = "state") %>% 
       filter(stringr::str_detect(state, "->d")) %>% 
-      mutate(cycle_no = as.numeric(str_extract(cycle, "\\d+")),
-             age = cycle_no + input[["base_age"]]) %>% 
+      mutate(cycle_no = as.numeric(str_extract(cycle_name, "\\d+")),
+             age = cycle_no*cycle + input[["base_age"]]) %>% 
       
       # Taking when death appears first
       group_by(id) %>% 
