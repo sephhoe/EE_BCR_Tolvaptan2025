@@ -67,17 +67,18 @@ m_markov = function(parameter_list, mortality_data, cycle,
   
   if(trt) {
   
-  # Treatment effect modification   
-    parameter_list[["p.c2_c3a"]] = parameter_list[["p.c2_c3a.trt"]]
-    
-    parameter_list[["p.c3a_c3b"]] = parameter_list[["p.c3a_c3b.trt"]]
-    
-    parameter_list[["p.c3b_c4"]] = parameter_list[["p.c3b_c4.trt"]]
-    
-    parameter_list[["p.c4_c5"]] = parameter_list[["p.c4_c5.trt"]]
     
     
-  # TODO: build in adherence here  
+    p.c2_c3a = parameter_list[["p.c2_c3a.trt"]]
+    
+    p.c3a_c3b = parameter_list[["p.c3a_c3b.trt"]]
+    
+    p.c3b_c4 = parameter_list[["p.c3b_c4.trt"]]
+    
+    p.c4_c5 = parameter_list[["p.c4_c5.trt"]]
+    
+    
+  
     
     
   } else{
@@ -86,13 +87,13 @@ m_markov = function(parameter_list, mortality_data, cycle,
     parameter_list[["c.tolv"]] = 0
     
     # Treatment effect modification   
-    parameter_list[["p.c2_c3a"]] = parameter_list[["p.c2_c3a.soc"]]
+    p.c2_c3a = parameter_list[["p.c2_c3a.soc"]]
     
-    parameter_list[["p.c3a_c3b"]] = parameter_list[["p.c3a_c3b.soc"]]
+    p.c3a_c3b = parameter_list[["p.c3a_c3b.soc"]]
     
-    parameter_list[["p.c3b_c4"]] = parameter_list[["p.c3b_c4.soc"]]
+    p.c3b_c4 = parameter_list[["p.c3b_c4.soc"]]
     
-    parameter_list[["p.c4_c5"]] = parameter_list[["p.c4_c5.soc"]]
+    p.c4_c5 = parameter_list[["p.c4_c5.soc"]]
     
     
   }
@@ -105,25 +106,25 @@ m_markov = function(parameter_list, mortality_data, cycle,
   #: Transition states
     
   ## : c2
-    states.c2 = c(parameter_list[["p.c2_c3a"]], 0, 0, 0, p.d[["c2"]][i - 1])
+    states.c2 = c(p.c2_c3a, 0, 0, 0, p.d[["c2"]][i - 1])
     rem.c2 = 1 - sum(states.c2) # p of remaining in c2
     
     tr.c2 = append(states.c2, rem.c2, after = 0) 
   
   ## : c3a
-    states.c3a = c(0, parameter_list[["p.c3a_c3b"]], 0, 0, p.d[["c3a"]][i - 1])
+    states.c3a = c(0, p.c3a_c3b, 0, 0, p.d[["c3a"]][i - 1])
     rem.c3a = 1 - sum(states.c3a) # p of remaining in c3a   
     
     tr.c3a = append(states.c3a, rem.c3a, after = 1) 
   
   ## : c3b
-    states.c3b = c(0, 0, parameter_list[["p.c3b_c4"]], 0, p.d[["c3b"]][i - 1])
+    states.c3b = c(0, 0, p.c3b_c4, 0, p.d[["c3b"]][i - 1])
     rem.c3b = 1 - sum(states.c3b) # p of remaining in c3b   
     
     tr.c3b = append(states.c3b, rem.c3b, after = 2)     
   
   ## : c4
-    states.c4 = c(0, 0, 0, parameter_list[["p.c4_c5"]], p.d[["c4"]][i - 1])
+    states.c4 = c(0, 0, 0, p.c4_c5, p.d[["c4"]][i - 1])
     rem.c4 = 1 - sum(states.c4) # p of remaining in c4   
     
     tr.c4 = append(states.c4, rem.c4, after = 3)         
