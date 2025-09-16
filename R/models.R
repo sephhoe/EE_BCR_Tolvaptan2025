@@ -7,7 +7,6 @@ m_markov = function(parameter_list, mortality_data, cycle,
   parameter_list = as.list(parameter_list)
   
 # ---- Arguments ---- 
-  # TODO: change to 3 month cycles (divide RATE by 4) -- adjust mortality
   
 # v.M_1:   initial allocation of cohort across states  
   v.M_1 <- c(1, # c2
@@ -59,7 +58,8 @@ m_markov = function(parameter_list, mortality_data, cycle,
 # m.State: death vector 
   m.State = rep(list(m.TR), n.s)
   names(m.State) = v.n
-    
+  
+      
 # ---- Model ----
   m.TR[1, ]  <- v.M_1  # Initial state
 
@@ -67,14 +67,15 @@ m_markov = function(parameter_list, mortality_data, cycle,
   
   if(trt) {
   
+    r.ckd = parameter_list[["r.ckd"]] * (1 - parameter_list[["e.tolv_prob"]])
     
-    p.c2_c3a =  1 - exp(parameter_list[["r.ckd_tolv"]]/(parameter_list[["eGFR_c2"]] - 60))
+    p.c2_c3a =  1 - exp(-r.ckd/(parameter_list[["eGFR_c2"]] - 60))
     
-    p.c3a_c3b = 1 - exp(parameter_list[["r.ckd_tolv"]]/(60 - 45))
+    p.c3a_c3b = 1 - exp(-r.ckd/(60 - 45))
     
-    p.c3b_c4 = 1 - exp(parameter_list[["r.ckd_tolv"]]/(45 - 30))
+    p.c3b_c4 = 1 - exp(-r.ckd/(45 - 30))
     
-    p.c4_c5 = 1 - exp(parameter_list[["r.ckd_tolv"]]/(30 - 15))
+    p.c4_c5 = 1 - exp(-r.ckd/(30 - 15))
     
     
     
@@ -83,16 +84,17 @@ m_markov = function(parameter_list, mortality_data, cycle,
     
   # Setting treatment costs to 0  
     parameter_list[["c.tolv"]] = 0
+  
+  # CKD decline rate    
+    r.ckd = parameter_list[["r.ckd"]]
     
-    # Treatment effect modification   
+    p.c2_c3a =  1 - exp(-r.ckd/(parameter_list[["eGFR_c2"]] - 60))
     
-    p.c2_c3a =  1 - exp(parameter_list[["r.ckd"]]/(parameter_list[["eGFR_c2"]] - 60))
+    p.c3a_c3b = 1 - exp(-r.ckd/(60 - 45))
     
-    p.c3a_c3b = 1 - exp(parameter_list[["r.ckd"]]/(60 - 45))
+    p.c3b_c4 = 1 - exp(-r.ckd/(45 - 30))
     
-    p.c3b_c4 = 1 - exp(parameter_list[["r.ckd"]]/(45 - 30))
-    
-    p.c4_c5 = 1 - exp(parameter_list[["r.ckd"]]/(30 - 15))
+    p.c4_c5 = 1 - exp(-r.ckd/(30 - 15))
     
   }
   
