@@ -71,26 +71,22 @@ f_probAdj <- function(p, HR = NULL, RR = NULL, t = 1) {
 }
  
 # ---- Cycle adjustment ----
-f_cycleAdj = function(parameter, cycle = 1, mortality_data){
+f_cycleAdj = function(parameter, vars, cycle = 1, mortality_data){
 
 # Arguments  
   # parameter_sheet: reads in the parameter sheet that will be adjusted   
   # cycle: proportion out of 1 year (e.g., cycle = 1 is 1 year, 0.25 = 3 months)    
  
-# adjusted_parameter_sheet: cycle correction
+# adjusted_parameter_sheet: cycle correction of specific variables
   adjusted_parameter <- parameter %>%
-    
     mutate(
-      value = case_when(
-        
-        # non-probability conversion
-        time == "year" & !is.na(time) & category != "probability" ~ value *cycle,
-        
-        # probability conversion
-        time == "year" & !is.na(time) & category == "probability" ~ 1 - (1 - value)^cycle,
-        TRUE ~ value
-      )
+      across(all_of(vars), ~ case_when(
+        time == "year" & !is.na(time) & category != "probability" ~ .x * cycle,
+        time == "year" & !is.na(time) & category == "probability" ~ 1 - (1 - .x)^cycle,
+        TRUE ~ .x
+      ))
     )
+  
   
 # adjusted_mortality_data: cycle correction
   adjusted_mortality_data = mortality_data %>% 

@@ -74,27 +74,48 @@ f_gen_dsa <- function(parameter, fxn_gen, dsa_names) {
 
 # ---- Probabilistic Sensitivity Analysis ---- 
 
-f_gen_psa <- function(list, n_sim = 10){
+f_gen_psa <- function(parameter, param_names_col, mean_col, se_col, upper_limit_col, distribution_col, n_sim, seed = 1996){
+  
+# Arguments
+## parameter: parameter sheet in dataframe form
+## param_names_col: column for parameter names in dataframe
+## mean_col: column for parameter mean in dataframe
+## se_col: column for parameter error in dataframe
+## upper_limit_col: column for upperlimit of 95% CI in dataframe
+## distribution_col: column for distribution of parameter  
+## n_sim: numbers of iterations
   
   require(truncnorm)
   require(gtools)
-  
-  # TODO: make names for distribution, mu, and var flexible
-  # TODO: put all in one one f_gen PSA function
-  
-  t = param_raw %>% 
-    mutate(se = case_when(
+
+# psa_dat: generating uncertainty variables       
+  psa_dat = parameter %>%
+    
+    # renaming dataframe parameters
+    rename(param_names = !!sym(param_names_col),
+           mean = !!sym(mean_col),
+           se = !!sym(se_col),
+           distribution = !!sym(distribution_col),
+           upper_limit = !!sym(upper_limit_col),
+           ) %>% 
+    
+    mutate(error = case_when(
       
-      # Error not missing; uncertainity available from literature
-      is.na(se) & uncertainty_available == 1 ~ (u_limit - value)/1.96,
+      # If standard error is available then take standard error
+      !is.na(se) ~ se,
       
-      TRUE ~ se
+      # If standard error is missing and upper limit (95% CI) then calculate standard error
+      is.na(se) & !is.na(upper_limit) ~ (upper_limit -  mean)/1.96,
+      
+      # Else error =10% of mean     
+      TRUE ~ mean * 0.1
       
       
-    )) %>% 
-    mutate(var = se^2)  
-  
- psa_calc.fxn <- function(Distribution, mu, var, N = NULL) {
+    ),
+    var = error^2) 
+
+# calculate_psa_shapes: function to calculate alpha and beta for psa
+  calculate_psa_shapes <- function(Distribution, mu, var, N = NULL) {
     mu <- as.numeric(mu)  
     var <- as.numeric(var)  
     N <- as.numeric(N)
@@ -143,46 +164,44 @@ f_gen_psa <- function(list, n_sim = 10){
   }
   
   
-  res <- as_tibble(t) %>%
+  psa_dat <- psa_dat %>%
     rowwise() %>%
-    mutate(params = list(
-      psa_calc.fxn(
+    mutate(psa_params = list(
+      calculate_psa_shapes(
         Distribution = distribution,
-        mu = value,
+        mu = mean,
         var = var
       )
     )) %>% 
-    mutate(alpha = params$alpha,
-           beta = params$beta)
+    mutate(alpha = psa_params$alpha,
+           beta = psa_params$beta)
   
-  
-  
-  test = res %>% 
-    select(value, alpha, beta, distribution) %>% 
+# psa_list: converting psa values to a list
+  psa_list = psa_dat %>% 
+    select(mean, alpha, beta, distribution) %>% 
     pmap(list) %>% 
-    set_names(res$param_name)
+    set_names(psa_dat$param_names)
   
-  list = test
-  n_sim = 10
   
-  # Initialize an empty dataframe
-  col_names <- names(list)
+# df_base: Initialize an empty dataframe
+  col_names <- names(psa_list)
   
   df_base <- data.frame(matrix(NA, nrow = n_sim, ncol = length(col_names),
                                dimnames = list(NULL, col_names)),
                         stringsAsFactors = FALSE)
   
-  # Loop through each variable in the list
-  
-  for (variable_name in names(list)) {
+   
+
+# df_base: Loop through each variable in the psa_list and generate random values based on the error
+  for (variable_name in names(psa_list)) {
     
-    S1 <- list[[variable_name]][["alpha"]]
-    S2 <- list[[variable_name]][["beta"]]
-    S3 <- list[[variable_name]][["value"]]
-    distribution <- list[[variable_name]][["distribution"]]
+    S1 <- psa_list[[variable_name]][["alpha"]]
+    S2 <- psa_list[[variable_name]][["beta"]]
+    S3 <- psa_list[[variable_name]][["mean"]]
+    distribution <- psa_list[[variable_name]][["distribution"]]
   
     
-    set.seed(1996)
+    set.seed(seed)
     
     if (is.na(distribution)){
       

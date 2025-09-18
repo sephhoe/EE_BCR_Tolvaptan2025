@@ -65,11 +65,14 @@ source("R/data-processing.R")
 # ---- Data adjustments ----  
   
 # param_costAdj: Adjusting cost parameters with CPI
-  param_costAdj = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
+  param_raw = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
     
   
-# cycleAdj: 
-  input_cycleAdj = f_cycleAdj(parameter = param_costAdj, cycle = cycle_prop, mortality_data = mort)
+# processed_dat: Cycle adjustment of parameters
+  processed_dat = f_cycleAdj(parameter = param_raw,
+                              vars = c("value", "se", "l_limit", "u_limit"),
+                              cycle = cycle_prop,
+                              mortality_data = mort)
   
   
   
@@ -82,14 +85,28 @@ source("R/input-generation.R")
 
 # ---- Parameter sheets ----    
   # mort
-  mort = input_cycleAdj[["mort"]]
+  mort = processed_dat[["mort"]]
   
   # param
   param = list(
-               base = f_gen_base(parameter = input_cycleAdj[["param"]]),
-               dsa  = f_gen_dsa(parameter = input_cycleAdj[["param"]], fxn_gen = f_gen_base, dsa_names = dsa_vars)
+    
+               base = f_gen_base(parameter = processed_dat[["param"]]),
+               
+               dsa  = f_gen_dsa(parameter = processed_dat[["param"]], fxn_gen = f_gen_base, dsa_names = dsa_vars),
+               
+               psa = f_gen_psa(parameter = processed_dat[["param"]],
+                               param_names_col = "param_name",
+                               mean_col = "value",
+                               se_col = "se",
+                               upper_limit_col = "u_limit",
+                               distribution_col = "distribution",
+                               n_sim = 1000)
+                               
                
                )
+
+  # df = data.frame(base = colMeans(param$base), psa = colMeans(param$psa, na.rm = TRUE)) %>% 
+  #   mutate(perc_diff = (1 - (base/psa))*100)
 
 ```
 
@@ -106,21 +123,54 @@ source("R/models.R")
   outcomes <- list()
 
 # Base: base-case analysis
-  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = T, mortality_data = mort, cycle = cycle_prop) %>% 
+  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base,
+                                          model = m_markov,
+                                          trt = T,
+                                          mortality_data = mort,
+                                          cycle = cycle_prop) %>% 
     mutate(group = "trt")
   
-  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base, model = m_markov, trt = F, mortality_data = mort, cycle = cycle_prop) %>% 
+  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base,
+                                          model = m_markov,
+                                          trt = F,
+                                          mortality_data = mort,
+                                          cycle = cycle_prop) %>% 
     mutate(group = "soc")
   
 # dsa: deterministic sensitivity analysis
-  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = T, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle_prop) %>% 
+  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa,
+                                         model = m_markov,
+                                         trt = T,
+                                         mortality_data = mort,
+                                         n_sim = nrow(param$dsa),
+                                         cycle = cycle_prop) %>% 
     mutate(group = "trt")
   
-    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa, model = m_markov, trt = F, mortality_data = mort, n_sim = nrow(param$dsa), cycle = cycle_prop) %>% 
+    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa,
+                                           model = m_markov,
+                                           trt = F,
+                                           mortality_data = mort,
+                                           n_sim = nrow(param$dsa),
+                                           cycle = cycle_prop) %>% 
     mutate(group = "soc")
 
-
-# Microsim
+# psa: probablistic sensitivity analysis
+    outcomes[["psa"]][["trt"]] = f_wrapper(parameter_sheet = param$psa,
+                                           model = m_markov,
+                                           trt = T,
+                                           mortality_data = mort,
+                                           n_sim = 1000,
+                                           cycle = cycle_prop) %>% 
+      mutate(group = "trt")
+  
+    outcomes[["psa"]][["soc"]] = f_wrapper(parameter_sheet = param$psa,
+                                           model = m_markov,
+                                           trt = F,
+                                           mortality_data = mort,
+                                           n_sim = 1000,
+                                           cycle = cycle_prop) %>% 
+    mutate(group = "soc")
+# MicroSim: microsimulation
   outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = T)
   outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = F)
 ```

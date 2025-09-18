@@ -287,7 +287,8 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model, mortality_data, cy
 #-- Return results --#
   
   # convert matrix to dataframe (for plots)
-  df_out <- as.data.frame(m_out) 
+  df_out <- as.data.frame(m_out) %>% 
+    mutate(id = 1:n_sim)
   
   
 ## -- Output -- ##    
