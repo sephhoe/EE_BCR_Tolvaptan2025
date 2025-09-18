@@ -70,31 +70,31 @@ plot_tornado <- function(df, parameter_names, outcome_name, base_outcome){
 }    
 
 # ---- Cost-effectiveness Plane Plot ----
-# Plotting
+plot_cea_plane <- function(df, x, y, wtp = 150000){
 
-CEA_plot <- function(df, x, y){
+# Arguments
+  # df: dataframe with incremental costs and incremental QALYs
+  # x: name of the column with incremental QALYs
+  # y: name of the column with incremental costs
+  # wtp: willingness to pay threshold (default = 150000)
   
+  
+# p1: cea plot  
   p1 <- ggplot(df, aes(x = .data[[x]], y = .data[[y]])) +
-    geom_point(shape = 1) +
+    geom_point(shape = 1, color = "#232B2B") +
     stat_ellipse() +
-    geom_hline(yintercept = 0) +
-    geom_vline(xintercept = 0) +
-    # geom_abline(slope = 1, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 2, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 4, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 1/8, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 1/16, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 1/32, intercept = 0, color = "gray") +  # Add a line with slope 1
-    # geom_abline(slope = 1/64, intercept = 0, color = "gray") +  # Add a line with slope 1
-    scale_x_continuous(limits = c(-1, 1)) +  
-    scale_y_continuous(limits = c(-1, 1)) +  
+    geom_hline(yintercept = 0, color = "darkgray") +
+    geom_vline(xintercept = 0, color = "darkgray") +
+    geom_abline(intercept = 0, slope = wtp, color = "blue", linetype = "dashed") +
+    
+  # Theme of the plot
     theme_bw() +
+    
     theme(
       panel.border = element_blank(),
-      panel.grid.major = element_blank(),
-      # panel.grid.major.y = element_line(color = "gray"),
+      # panel.grid.major = element_blank(),
       panel.grid.minor = element_blank(),
-      axis.line = element_line(colour = "black"),
+      axis.line = element_line(colour = "darkgray"),
       plot.title = element_text(size = 22),
       legend.position = 'top',
       legend.title = element_blank(),
@@ -103,63 +103,64 @@ CEA_plot <- function(df, x, y){
       axis.text.y = element_text(size = 16),
       axis.title.x = element_text(margin = margin(r = 10), size = 22),
       axis.title.y = element_text(margin = margin(r = 10), size = 22)
-    ) 
+    ) + 
+    labs(y = "Incremental Costs (CAD)", x = "Incremental QALYs") +
+    scale_y_continuous(labels = dollar_format())
+  
+  p1
   
   return(p1)
 }
 
 
-base_plot <- CEA_plot(base, x = "Benefit", y = "Risk") + coord_cartesian(ylim = c(-0.01, 0.03), xlim = c(0,0.5)) +
-  ylab("Incremental Risk") + xlab("Incremental Benefit")
 
+# ---- Cost-effectiveness Acceptability Curve (CEAC) ----
+plot_ceac <- function(df, risk_col, benefit_col, wtp_max, wtp_by, n_sim){
 
+# Arguments
+  # df: dataframe with incremental costs and incremental QALYs
+  # risk: name of the column with incremental costs
+  # benefit: name of the column with incremental QALYs
+  # wtp_max: maximum willingness to pay threshold 
+  # wtp_by: increment of willingness to pay threshold 
 
-
-PSA_plot <- CEA_plot(PSA, x = "Benefit", y = "Risk") + coord_cartesian(ylim = c(-0.01, 0.03), xlim = c(0,0.5)) +
-  ylab("Incremental Risk") + xlab("Incremental Benefit")
-
-
-
-
-# CEAC function
-CEAC_dfgen.fxn <- function(risk, benefit){
+# risk: risk column name from dataframe   
+  risk = df[[risk_col]]
   
-  WTP <- seq(from=0, to=1, by=0.001)
-  
-  
-  #IRBR matrix
-  ceac.m <- data.frame(matrix(nrow=1000, ncol=length(WTP)))
+# benefit: benefit column name from dataframe  
+  benefit = df[[benefit_col]]
+
+# WTP: WTP sequence    
+  WTP <- seq(from=0, to = wtp_max, by=wtp_by)
+
+
+# ceac.m: Matrix
+  ceac.m <- data.frame(matrix(nrow=n_sim, ncol=length(WTP)))
   for(i in 1:length(WTP)){
     ceac.m[,i] <- benefit*WTP[i] - risk
   }
-  
-  #CEAC proportions
+
+#ceac.prop: CEAC proportions
   ceac.prop <- data.frame(matrix(nrow=1, ncol=length(WTP)))
   for(i in 1:length(WTP)){
-    ceac.prop[,i] <- sum(ceac.m[,i]>0) 
+    ceac.prop[,i] <- sum(ceac.m[,i]>0)
   }
-  
-  ceac.prop <- as_tibble(t(ceac.prop/1000)) %>% rename(prop = V1)
+
+  ceac.prop <- as_tibble(t(ceac.prop/n_sim)) %>% rename(prop = V1)
   ceac.prop$WTP <- WTP
+
   
-  l<-list(matrix = ceac.m, prop = ceac.prop)
-}
-
-# CEAC list
-CEAC_list <- CEAC_dfgen.fxn(PSA$Risk, PSA$Benefit)
-
-
-CEAC_plot.fxn <- function(df, x, y){
   
-  #Plotting 
-  p <- ggplot(df, aes(x = .data[[x]], y = .data[[y]])) +
+  
+# ceac.plot: 
+  ceac.plot <- ggplot(ceac.prop, aes(x = WTP, y = prop)) +
     geom_line() + #linetype="dashed", position=position_jitter(w=50000,h=0))+
     ylim(0,1) +
     theme_bw() +
     theme(
       panel.border = element_blank(),
       panel.grid.major = element_blank(),
-      # panel.grid.major.y = element_line(color = "gray"),
+      panel.grid.major.y = element_line(color = "gray"),
       panel.grid.minor = element_blank(),
       axis.line = element_line(colour = "black"),
       plot.title = element_text(size = 22),
@@ -169,16 +170,20 @@ CEAC_plot.fxn <- function(df, x, y){
       axis.text.x = element_text(size = 16, angle = 45, hjust = 1),  # Adjust the font size as needed
       axis.text.y = element_text(size = 16),
       axis.title.x = element_text(margin = margin(r = 10), size = 22),
-      axis.title.y = element_text(margin = margin(r = 10), size = 22))
+      axis.title.y = element_text(margin = margin(r = 10), size = 22)) +
+    labs(y = "Proportion Cost-efective", x = "Willingness to pay threshold (CAD)") +
+    scale_x_continuous(labels = dollar_format())
   
-  return(p)     
+
+# Output  
+  ceac.l <- list(matrix = ceac.m, prop = ceac.prop, plot = ceac.plot)
+  
+  return(ceac.l)
+  
 }
 
-PSA_CEAC_plot <- CEAC_plot.fxn(CEAC_list[["prop"]], x = "WTP", y = "prop") + ylab("Proportion where Benefit > Risk") + xlab("Threshold µ") + coord_cartesian(ylim = c(0, 1), xlim = c(0,0.08))
 
-#+
-# geom_vline(xintercept = 0.435, linetype = "dashed", color = "red") +
-# annotate("text", x = 0.60, y = 0.5, label = "(0.44, 0.50)", color = "black", size = 6)
 
-ggsave(save("IRBR-CEACPlot_PSA_v2.png"), height = 7, width = 11, plot = PSA_CEAC_plot, dpi=300)
+
+
 

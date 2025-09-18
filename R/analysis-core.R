@@ -58,7 +58,7 @@ f_analysisPSA = function(model_output){
            icer = dCost/dQALY)
   
 # mean: Average cost and qalys  
-  mean = resultsPSA %>% 
+  mean = sim %>% 
     summarise(across(c(dCost, dQALY), ~ mean(.x, na.rm = T))) %>% 
     mutate(icer = dCost/dQALY)
   

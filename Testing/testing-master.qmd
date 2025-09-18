@@ -186,8 +186,11 @@ source("R/analysis-core.R")
                
                dsa = f_analysisDSA(model_output = outcomes[["dsa"]], dsa_names = dsa_vars),
                
+               psa = f_analysisPSA(model_output = outcomes[["psa"]]),
+               
                microSim = f_analysisMicroSim(model_output = outcomes[["microSim"]])
                 )
+
 
 
 ```
@@ -206,7 +209,19 @@ source("R/output.R")
   
   ggsave(paste0(save,"DSA Tornado Plot.png"), height = 7, width = 11, plot = reportOutput[["tornado"]]$plot, dpi=300)
   
+  
+  
+# ---- CEA Plane ----
+  reportOutput[["cea_plane"]] = plot_cea_plane(df = analysis[["psa"]]$sim, x = "dQALY", y = "dCost", wtp = 150000)
 
+  ggsave(paste0(save,"CEA Plane Plot.png"), height = 7, width = 11, plot = reportOutput[["cea_plane"]], dpi=300)
+  
+  
+# ---- CEAC ----
+  reportOutput[["ceac"]] = plot_ceac(df = analysis[["psa"]]$sim, risk_col = "dCost", benefit_col = "dQALY", wtp_max = 550000, wtp_by = 5000, n_sim = 1000)
+
+  ggsave(paste0(save,"CEAC Plot.png"), height = 7, width = 11, plot = reportOutput[["ceac"]]$plot, dpi=300)  
+  
 ```
 
 
