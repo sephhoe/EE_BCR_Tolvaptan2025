@@ -26,11 +26,19 @@ source("R/global.R")
 # mort_raw: reading in mortality dataset
   mort = read.csv("Input/mortality_2023.csv")
 
-# cycle    
+# cycle_prop: cycle in years     
   cycle_prop = 1
   
-# DSA variables
+# dsa_var: DSA variables
   dsa_vars = c("c.tolv", "c.c2")
+  
+# scenario_vars Scenario variables
+  scenario_vars <- list(
+    discount_0 = list(disc = 0.03),
+    discount_3 = list(disc = 0),
+    th_10 = list(th = 10),
+    th_30 = list(th = 30)
+  )
 ```
 
 # 2. Data Processing 
@@ -75,8 +83,6 @@ source("R/data-processing.R")
                               mortality_data = mort)
   
   
-  
-  # TODO: create PSA
 ```
 
 # 3. Input Generation
@@ -100,13 +106,12 @@ source("R/input-generation.R")
                                se_col = "se",
                                upper_limit_col = "u_limit",
                                distribution_col = "distribution",
-                               n_sim = 1000)
-                               
+                               n_sim = 1000),
                
+               scenario = f_gen_scenario(parameter = processed_dat[["param"]], fxn_gen = f_gen_base, scenarios = scenario_vars)
+                               
                )
 
-  # df = data.frame(base = colMeans(param$base), psa = colMeans(param$psa, na.rm = TRUE)) %>% 
-  #   mutate(perc_diff = (1 - (base/psa))*100)
 
 ```
 
@@ -170,8 +175,28 @@ source("R/models.R")
                                            n_sim = 1000,
                                            cycle = cycle_prop) %>% 
     mutate(group = "soc")
+    
+
+# scenario: scenario analysis
+   outcomes[["scenario"]][["trt"]] = f_wrapper(parameter_sheet = param$scenario,
+                                         model = m_markov,
+                                         trt = T,
+                                         mortality_data = mort,
+                                         n_sim = nrow(param$scenario),
+                                         cycle = cycle_prop) %>% 
+    mutate(group = "trt")
+  
+    outcomes[["scenario"]][["soc"]] = f_wrapper(parameter_sheet = param$scenario,
+                                           model = m_markov,
+                                           trt = F,
+                                           mortality_data = mort,
+                                           n_sim = nrow(param$scenario),
+                                           cycle = cycle_prop) %>% 
+    mutate(group = "soc")
+    
 # MicroSim: microsimulation
   outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = T)
+  
   outcomes[["microSim"]][["soc"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = F)
 ```
 
@@ -201,7 +226,11 @@ source("R/analysis-core.R")
 source("R/output.R")
 
   reportOutput = list()
+  
+# ---- Analysis ----
 
+  reportOutput[["analysis"]] = analysis
+  
 # ---- Tornado Plot ----
   reportOutput[["tornado"]] = plot_tornado(df = analysis[["dsa"]], parameter_names = dsa_vars,
                                                outcome_name = "icer", base_outcome = analysis[["base"]]$icer)
@@ -218,10 +247,16 @@ source("R/output.R")
   
   
 # ---- CEAC ----
-  reportOutput[["ceac"]] = plot_ceac(df = analysis[["psa"]]$sim, risk_col = "dCost", benefit_col = "dQALY", wtp_max = 550000, wtp_by = 5000, n_sim = 1000)
+  reportOutput[["ceac"]] = plot_ceac(df = analysis[["psa"]]$sim,
+                                               risk_col = "dCost", benefit_col = "dQALY",
+                                               wtp_max = 550000, wtp_by = 5000, n_sim = 1000)
 
-  ggsave(paste0(save,"CEAC Plot.png"), height = 7, width = 11, plot = reportOutput[["ceac"]]$plot, dpi=300)  
+  ggsave(paste0(save,"CEAC Plot.png"), height = 7, width = 11, plot = reportOutput[["ceac"]]$plot, dpi=300)
   
+
+# ---- Report ----  
+  save(reportOutput, file = paste0(save, "report.RData"))
+
 ```
 
 
@@ -229,18 +264,11 @@ source("R/output.R")
 ```{r, Render files}
 
 # # Business case document
-  quarto_render_move(input = "Reports/Semaglutide Business Case Q.qmd",
-                     output_file = "Semaglutide Business Case Q.docx",
+  quarto_render_move(input = "Reports/Tolvaptan Report.qmd",
+                     output_file = "Tolvaptan Report.docx",
                      output_format = "docx",
                      output_dir = "Reports",
-                     reportParams = paste0(save,"reportParams.RData"))
-
-# Supplementary materials document
-  quarto_render_move(input = "Reports/Semaglutide Supplementary Materials Q.qmd",
-                     output_file = "Semaglutide Supplementary Materials Q.docx",
-                     output_format = "docx",
-                     output_dir = "Reports",
-                     reportParams = paste0(save,"reportParams.RData"))
+                     reportParams = paste0(save,"report.RData"))
 
 
 

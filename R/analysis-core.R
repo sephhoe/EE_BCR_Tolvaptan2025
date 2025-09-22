@@ -71,6 +71,37 @@ f_analysisPSA = function(model_output){
   
 }
 
+# ---- Scenario Analysis ----
+f_analysisScenario = function(model_output, scenarios){
+  
+  
+  model_output = outcomes[["scenario"]]
+  scenarios = scenario_vars
+
+  
+  # 1: Adding Scenario variables   
+  scenario_outcomes = lapply(model_output, function(df){
+    
+    df %>% mutate(parameter = c("base", names(scenarios)))
+    
+  })
+  
+
+  
+  # 2: resultsScenario
+  resultsScenario <- bind_rows(scenario_outcomes) %>% 
+    select(parameter, group, Costs, QALYs) %>%
+    pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>%
+    mutate(
+      dCost = Costs_trt - Costs_soc,
+      dQALY = QALYs_trt - QALYs_soc,
+      icer = dCost/dQALY
+    )
+  
+  
+  return(resultsScenario)
+}
+
 # ---- Microsimulation ---- 
 f_analysisMicroSim = function(model_output){
   

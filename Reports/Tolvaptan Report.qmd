@@ -1,0 +1,107 @@
+---
+title: "Tolvaptan Cost-effectiveness Analysis"
+format: 
+  docx:
+    reference-doc: "rmdReferenceDoc.docx"
+    pandoc_args: ["--embed-resources"]
+    output-file: "Tolvaptan Report.docx"
+  pdf: 
+    fontsize: 11pt
+    mainfont: Calibri
+editor: source
+editor_options: 
+  chunk_output_type: console
+params:
+  reportParams: null
+---
+
+```{r, library}
+#| echo: false
+#| results: hide
+#| message: false
+#| warning: false
+
+library(dplyr)
+library(readxl)
+library(tidyverse)
+library(lubridate)
+library(ggplot2)
+library(openxlsx)
+library(pROC)
+library(ggpubr)
+library(here)
+library(scales)
+library(knitr)
+library(gt)
+
+options(scipen = 999)
+
+# FUNCTION
+
+# Table formating
+f_gtfmt <- function(gt_tbl, col_align = "center", head_align = "left") {
+  
+# Extract the underlying data from the gt object
+  data_rows <- nrow(gt_tbl)
+  
+  gt_tbl %>%
+    gt() %>% 
+    cols_align(align = col_align, columns = everything()) %>% # column alignment
+    
+    # table options and border
+    tab_options(
+      table.width = pct(100),
+      column_labels.font.weight = "bold",
+      column_labels.background.color = "#4F81BD",  
+      column_labels.border.top.color = "black",
+      column_labels.border.bottom.color = "black",
+      heading.align = head_align
+    ) %>%
+    
+    # alternating blue and white table style 
+    tab_style(
+      style = list(
+        cell_fill(color = "#4F81BD"),  # Light blue header fill
+        cell_text(weight = "bold", color = "white")
+      ),
+      locations = cells_column_labels(everything())
+    ) %>%
+    tab_style(
+      style = cell_borders(sides = "all", color = "black", weight = px(1)),  # Gridlines for all cells
+      locations = cells_body(columns = everything(), rows = everything())
+    ) %>%
+    tab_style(
+      style = cell_fill(color = "#D9E1F2"),  # Light blue for alternating rows
+      locations = cells_body(rows = seq(1, data_rows, by = 2))
+    )
+}
+
+# Rounding
+f_milround <- function(x){
+  
+  round(abs(x)/1e6,2)
+        
+}
+
+```
+
+```{r, environment}
+#| echo: false
+#| results: hide
+#| message: false
+#| warning: false
+
+# Load in report parameters and assigns it to object reportParams
+  reportParams = local({
+    load(params$reportParams) # Reads in RData
+    get(ls())
+    })
+  
+# List to environment  
+  list2env(reportParams, envir = environment())
+
+
+```
+
+## Preamble:
+`r analysis$base$icer `

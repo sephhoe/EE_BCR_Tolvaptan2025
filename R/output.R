@@ -140,17 +140,23 @@ plot_ceac <- function(df, risk_col, benefit_col, wtp_max, wtp_by, n_sim){
     ceac.m[,i] <- benefit*WTP[i] - risk
   }
 
-#ceac.prop: CEAC proportions
+# ceac.prop: CEAC proportions
+ 
+## ceac.m is a matrix of net benefit results (rows = simulations, columns = WTP values).
+## colsums(ceac.m > 0) returns a logical matrix: TRUE if a given simulation favors the intervention, FALSE otherwise.
+  
   ceac.prop <- data.frame(matrix(nrow=1, ncol=length(WTP)))
   for(i in 1:length(WTP)){
     ceac.prop[,i] <- sum(ceac.m[,i]>0)
   }
 
-  ceac.prop <- as_tibble(t(ceac.prop/n_sim)) %>% rename(prop = V1)
+  ceac.prop <- (colSums(ceac.m > 0) / n_sim) %>%
+    as_tibble() %>%
+    rename(prop = value) %>%
+    mutate(WTP = WTP)
+  
   ceac.prop$WTP <- WTP
 
-  
-  
   
 # ceac.plot: 
   ceac.plot <- ggplot(ceac.prop, aes(x = WTP, y = prop)) +

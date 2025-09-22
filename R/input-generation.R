@@ -249,3 +249,43 @@ f_gen_psa <- function(parameter, param_names_col, mean_col, se_col, upper_limit_
 
 
 
+
+# ---- Scenario Analysis ----
+
+f_gen_scenario = function(parameter, fxn_gen = f_gen_base, scenarios){
+  
+# Arguments  
+  # parameter: parameter sheet dataframe
+  # fxn_gen: function to generate base parameters
+  # scenarios: list of scenarios in the format "list(scenario_name = list(parameter_a = x)); x being the value parameter_a is changed to
+  
+  
+
+# parameter_list: Convert base parameters
+  parameter_list <- as.list(fxn_gen(parameter))
+  
+# l_paramScenario: Include baseline
+  
+  l_paramScenario <- list(
+    baseline = parameter_list
+  )
+  
+## Loop over scenarios and apply changes to parameter sheet
+  for (nm in names(scenarios)) {
+    changes <- scenarios[[nm]]
+    l_paramScenario[[nm]] <- modifyList(parameter_list, changes)
+  }
+  
+  
+# l_paramScenario: Changing list into named dataframe
+  l_paramScenario <- lapply(l_paramScenario, function(list){
+    
+    # converting named list to a dataframe
+    df = as_tibble(list)
+  }) 
+  
+# paramScenario: Parameter sheet  
+  paramScenario <- do.call(rbind, l_paramScenario)
+  
+  return(paramScenario)
+}
