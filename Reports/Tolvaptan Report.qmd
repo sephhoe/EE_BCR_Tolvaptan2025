@@ -39,6 +39,7 @@ options(scipen = 999)
 # FUNCTION
 
 # Table formating
+## blue table
 f_gtfmt <- function(gt_tbl, col_align = "center", head_align = "left") {
   
 # Extract the underlying data from the gt object
@@ -76,12 +77,38 @@ f_gtfmt <- function(gt_tbl, col_align = "center", head_align = "left") {
     )
 }
 
+## Plain table
+f_gtfmt_plain <- function(gt_tbl, col_align = "center", head_align = "left") {
+  gt_tbl %>%
+    gt() %>%
+    cols_align(align = col_align, columns = everything()) %>%
+    tab_options(
+      table.width = pct(100),
+      column_labels.font.weight = "bold",
+      column_labels.border.top.color = "black",
+      column_labels.border.bottom.color = "black",
+      table.border.top.color = "black",
+      table.border.bottom.color = "black",
+      data_row.padding = px(4)   # some breathing space
+    ) %>%
+    tab_style(
+      style = cell_borders(
+        sides = "bottom",
+        color = "lightgray",
+        weight = px(1)
+      ),
+      locations = cells_body(columns = everything(), rows = everything())
+    )
+}
+
 # Rounding
 f_milround <- function(x){
   
   round(abs(x)/1e6,2)
         
 }
+
+
 
 ```
 
@@ -103,5 +130,119 @@ f_milround <- function(x){
 
 ```
 
-## Preamble:
-`r analysis$base$icer `
+## Base-case analysis
+**Table. Base-case**
+```{r, }
+#| echo: false
+#| message: false
+#| warning: false
+
+analysis[["base"]] %>% 
+  select(Costs_trt, QALYs_trt, Costs_soc, QALYs_soc, icer) %>% 
+  mutate(
+    
+    across(starts_with("QALYs"), ~ round(.x, 1)),
+    
+    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
+    
+  ) %>% 
+  rename("Tolvaptan costs" = Costs_trt,
+         "Standard of care costs" = Costs_soc, 
+         "Tolvaptan QALYs" = QALYs_trt, 
+         "Standard of care QALYs" = QALYs_soc,
+         "ICER" = icer) %>% 
+  
+  f_gtfmt_plain() %>% 
+  tab_footnote(
+     footnote = "Costs are in $CAD"
+     )
+   
+
+```
+
+## Sensitivity analysis
+
+### Deterministic
+**Figure. Tornado plot for deterministic sensitivity analysis**
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+tornado[["plot"]]
+```
+
+**Table. Deterministic sensitivity analysis**
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+tornado[["table"]] %>% 
+  mutate(across(c(2:last_col()), ~format(round(.x, 0), big.mark = ",", scientific = F))) %>% 
+  f_gtfmt_plain()
+```
+
+### Probablistic
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+cea_plane
+```
+
+### Scenario analysis
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+analysis[["scenario"]] %>% 
+  select(parameter, Costs_trt, QALYs_trt, Costs_soc, QALYs_soc, icer) %>% 
+  mutate(
+    
+    across(starts_with("QALYs"), ~ round(.x, 1)),
+    
+    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
+    
+  ) %>% 
+  rename("Tolvaptan costs" = Costs_trt,
+         "SoC costs" = Costs_soc, 
+         "Tolvaptan QALYs" = QALYs_trt, 
+         "Standard of care QALYs" = QALYs_soc,
+         "ICER" = icer) %>% 
+  
+  f_gtfmt_plain() %>% 
+  tab_footnote(
+     footnote = c("Costs are in $CAD.","Abbreviations: ICER = incremental cost-effectiveness ratio; SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
+     )
+```
+
+## Microsimulation outcomes
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+analysis[["microSim"]]$outcome %>% 
+  select(Costs_trt, EsrdAgeMed_trt, DeathAgeMed_trt, Costs_soc, EsrdAgeMed_soc, DeathAgeMed_soc, icer_Esrd, icer_Death) %>% 
+  mutate(
+    
+    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
+    
+  ) %>% 
+  rename("Tolvaptan costs" = Costs_trt,
+         "Tolvaptan median ESRD age" = EsrdAgeMed_trt,
+         "Tolvaptan median death age" = DeathAgeMed_trt,
+         "SoC costs" = Costs_soc, 
+         "SoC median ESRD age" = EsrdAgeMed_soc,
+         "Soc median death age" = DeathAgeMed_soc,
+         "Cost per year until ESRD" = icer_Esrd,
+         "Cost per life-year" = icer_Death) %>% 
+  
+  f_gtfmt_plain() %>% 
+  tab_footnote(
+     footnote = c("Costs are in $CAD.","Abbreviations: SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
+     )
+```

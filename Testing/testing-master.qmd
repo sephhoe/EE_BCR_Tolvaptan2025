@@ -213,6 +213,8 @@ source("R/analysis-core.R")
                
                psa = f_analysisPSA(model_output = outcomes[["psa"]]),
                
+               scenario = f_analysisScenario(model_output = outcomes[["scenario"]], scenarios = scenario_vars),
+               
                microSim = f_analysisMicroSim(model_output = outcomes[["microSim"]])
                 )
 
@@ -262,8 +264,11 @@ source("R/output.R")
 
 # File Render
 ```{r, Render files}
+# testing
+# load(paste0(save,"report.RData"))
+# reportParams = reportOutput
 
-# # Business case document
+# Document
   quarto_render_move(input = "Reports/Tolvaptan Report.qmd",
                      output_file = "Tolvaptan Report.docx",
                      output_format = "docx",
