@@ -189,7 +189,13 @@ tornado[["table"]] %>%
 #| message: false
 #| warning: false
 
-cea_plane
+cea_plane  +
+    theme(
+      legend.text = element_text(size = 12),
+      axis.text.x = element_text(size = 12, angle = 45, hjust = 1),  # Adjust the font size as needed
+      axis.text.y = element_text(size = 12),
+      axis.title.x = element_text(margin = margin(r = 10), size = 16),
+      axis.title.y = element_text(margin = margin(r = 10), size = 16))
 ```
 
 ### Scenario analysis
@@ -210,7 +216,7 @@ analysis[["scenario"]] %>%
   rename("Tolvaptan costs" = Costs_trt,
          "SoC costs" = Costs_soc, 
          "Tolvaptan QALYs" = QALYs_trt, 
-         "Standard of care QALYs" = QALYs_soc,
+         "SoC QALYs" = QALYs_soc,
          "ICER" = icer) %>% 
   
   f_gtfmt_plain() %>% 
@@ -243,6 +249,6 @@ analysis[["microSim"]]$outcome %>%
   
   f_gtfmt_plain() %>% 
   tab_footnote(
-     footnote = c("Costs are in $CAD.","Abbreviations: SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
+     footnote = c("Costs are in $CAD."," Abbreviations: SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
      )
 ```
