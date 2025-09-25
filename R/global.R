@@ -1,24 +1,33 @@
-library(dplyr)
-library(readxl)
-library(readr)
-library(tidyverse)
-library(lubridate)
-library(ggplot2)
-library(openxlsx)
-library(pROC)
-library(doParallel)
-library(foreach)
-library(ggpubr)
-library(here)
-library(scales)
-library(knitr)
-library(quarto)
-library(Hmisc)
+# install once if not already installed
+if (!requireNamespace("librarian", quietly = TRUE)) {
+  install.packages("librarian")
+}
+
+# load librarian
+library(librarian)
+
+# Install (if missing) + Load all in one call
+librarian::shelf(
+  renv,
+  tidyverse,
+  readxl,
+  openxlsx,
+  pROC,
+  doParallel,
+  foreach,
+  ggpubr,
+  here,
+  scales,
+  knitr,
+  quarto,
+  Hmisc,
+  lubridate
+)
 
 options(scipen = 999)
 save <- "Output/"
 
-# chooseCRANmirror(graphics = FALSE, ind = 1)
+chooseCRANmirror(graphics = FALSE, ind = 1)
 
 #### ==== Global Functions ==== ####
 
