@@ -42,15 +42,15 @@ quarto_render_move <- function(input, output_file, output_format, output_dir, re
                 execute_params = list(reportParams = reportParams)
   ) # end
   
-  # Moving output
-  
-  if(output_dir == "none"){
-    
-    file.remove(output_file)
-    
-  }else{
-    
-    file.rename(output_file, paste0(output_dir,"/",output_file))
-    
-  }
+  # # Moving output
+  # 
+  # if(output_dir == "none"){
+  #   
+  #   file.remove(output_file)
+  #   
+  # }else{
+  #   
+  #   file.rename(output_file, paste0(output_dir,"/",output_file))
+  #   
+  # }
 }
