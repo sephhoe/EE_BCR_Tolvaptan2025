@@ -42,7 +42,7 @@ source("R/global.R")
 # scenario_vars Scenario variables
   scenario_vars <- list(
     tolvaptan_20 = list(c.tolv = 20000),
-    tolvaptan_20 = list(c.tolv = 10000),
+    tolvaptan_10 = list(c.tolv = 10000),
     discount_0 = list(disc = 0.03),
     discount_3 = list(disc = 0),
     th_10 = list(th = 10),
@@ -218,7 +218,7 @@ source("R/analysis-core.R")
                
                base = f_analysisBase(model_output = outcomes[["base"]]),
                
-               dsa = f_analysisDSA(model_output = outcomes[["dsa"]], dsa_names = dsa_vars),
+               dsa = f_analysisDSA(model_output = outcomes[["dsa"]], dsa_names = unique(param$dsa$parameter)),
                
                psa = f_analysisPSA(model_output = outcomes[["psa"]]),
                
