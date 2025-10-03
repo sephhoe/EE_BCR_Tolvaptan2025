@@ -67,6 +67,10 @@ m_markov = function(parameter_list, mortality_data, cycle,
   
   if(trt) {
   
+  # Cost of treatment
+    c.trt =  parameter_list[["c.tolv"]]
+    
+  # CKD decline rate
     r.ckd = parameter_list[["r.ckd"]] * (1 - parameter_list[["e.tolv_prob"]])
     
     p.c2_c3a =  1 - exp(-r.ckd/(parameter_list[["eGFR_c2"]] - 60))
@@ -79,11 +83,13 @@ m_markov = function(parameter_list, mortality_data, cycle,
     
     
     
+   
+    
     
   } else{
     
   # Setting treatment costs to 0  
-    parameter_list[["c.tolv"]] = 0
+    c.trt = 0
   
   # CKD decline rate    
     r.ckd = parameter_list[["r.ckd"]]
@@ -178,16 +184,17 @@ m_markov = function(parameter_list, mortality_data, cycle,
 # ---- Outcomes ----
   
 #: Cost  
+  
   v.c = c(
-      parameter_list[["c.c2"]], 
-      parameter_list[["c.c3a"]], 
-      parameter_list[["c.c3b"]], 
-      parameter_list[["c.c4"]], 
+      parameter_list[["c.c2"]] + c.trt, 
+      parameter_list[["c.c3a"]] + c.trt, 
+      parameter_list[["c.c3b"]] + c.trt, 
+      parameter_list[["c.c4"]] + c.trt, 
       parameter_list[["c.c5"]], 
       0
-    )
+    ) # NOTE: if treatment = False, then c.trt = 0. No trt cost in stage 5.
   
-  v.c[-n.s] = v.c[-n.s]  + parameter_list[["c.tolv"]] # treatment option
+  # v.c[-n.s] = v.c[-n.s]  + c.trt # treatment option
   
   names(v.c) =  v.n
   

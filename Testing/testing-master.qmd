@@ -17,7 +17,8 @@ source("R/global.R")
 ```{r}
 
 # param_raw: Reading in parameters
-  param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param")
+  param_raw <- read_excel("Input/adpkd_tolvaptan_parameters.xlsx", sheet = "r_param") %>% 
+  filter(ref_id == "main")
 
 
 # cpi: Reading in CPI
@@ -30,10 +31,18 @@ source("R/global.R")
   cycle_prop = 1
   
 # dsa_var: DSA variables
-  dsa_vars = c("c.tolv", "c.c2")
+  dsa_vars = c(
+    # costs
+    grep("^c\\.", param_raw$param_name, value = TRUE),
+    grep("^q\\.", param_raw$param_name, value = TRUE)
+    
+  )
+
   
 # scenario_vars Scenario variables
   scenario_vars <- list(
+    tolvaptan_20 = list(c.tolv = 20000),
+    tolvaptan_20 = list(c.tolv = 10000),
     discount_0 = list(disc = 0.03),
     discount_3 = list(disc = 0),
     th_10 = list(th = 10),
