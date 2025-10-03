@@ -295,7 +295,9 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model, mortality_data, cy
   
   # convert matrix to dataframe (for plots)
   df_out <- as.data.frame(m_out) %>% 
-    mutate(id = 1:n_sim)
+    mutate(id = 1:n_sim,
+           parameter = if("parameter" %in% names(df_psa)) df_psa$parameter else NA,
+           level = if("level" %in% names(df_psa)) df_psa$level else NA)
   
   
 ## -- Output -- ##    

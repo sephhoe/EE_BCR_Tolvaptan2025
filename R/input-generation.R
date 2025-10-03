@@ -267,7 +267,7 @@ f_gen_scenario = function(parameter, fxn_gen = f_gen_base, scenarios){
 # l_paramScenario: Include baseline
   
   l_paramScenario <- list(
-    baseline = parameter_list
+    base = parameter_list
   )
   
 ## Loop over scenarios and apply changes to parameter sheet
@@ -285,7 +285,8 @@ f_gen_scenario = function(parameter, fxn_gen = f_gen_base, scenarios){
   }) 
   
 # paramScenario: Parameter sheet  
-  paramScenario <- do.call(rbind, l_paramScenario)
+  paramScenario <- do.call(rbind, l_paramScenario) %>% 
+    mutate(parameter = rownames(.))
   
   return(paramScenario)
 }

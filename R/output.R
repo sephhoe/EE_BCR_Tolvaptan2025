@@ -61,7 +61,7 @@ plot_tornado <- function(df, parameter_names, outcome_name, base_outcome){
   
 # Output   
   output = list(
-    table = df,
+    table = df %>% arrange(desc(UL_Difference)),
     plot = p)
   
   return(output)

@@ -218,11 +218,13 @@ source("R/analysis-core.R")
                
                base = f_analysisBase(model_output = outcomes[["base"]]),
                
-               dsa = f_analysisDSA(model_output = outcomes[["dsa"]], dsa_names = unique(param$dsa$parameter)),
+               dsa = f_analysisBase(model_output = outcomes[["dsa"]], id_cols = c("parameter", "level")),
+               
+               scenario = f_analysisBase(model_output = outcomes[["scenario"]], id_cols = "parameter"),
                
                psa = f_analysisPSA(model_output = outcomes[["psa"]]),
                
-               scenario = f_analysisScenario(model_output = outcomes[["scenario"]], scenarios = scenario_vars),
+               
                
                microSim = f_analysisMicroSim(model_output = outcomes[["microSim"]])
                 )

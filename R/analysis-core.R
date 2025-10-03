@@ -1,50 +1,18 @@
 
 
-# ---- Base case analysis ---- 
-f_analysisBase = function(model_output){
-
-  
-
-# results     
-  results = bind_rows(model_output) %>% 
-    pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>% 
-    mutate(delta_Costs = Costs_trt - Costs_soc,
-           delta_QALYs = QALYs_trt - QALYs_soc,
-           icer = delta_Costs/delta_QALYs)
- 
-  return(results)
-   
-}
-
-
-
-
-
-# ---- Deterministic sensitivity analysis (DSA) ----
-f_analysisDSA = function(model_output, dsa_names){
-  
-  
-  # 1: Adding DSA variables and levels results (DSA parameters formated so that low is always first)  
-  dsa_outcomes = lapply(model_output, function(df){
-    
-    df %>% mutate(parameter = rep(dsa_names, each = 2),
-                  level = rep(c("low","high"), length.out = n()))
-    
-  }) 
-  
-  # 2: resultsDSA
-  resultsDSA <- bind_rows(dsa_outcomes) %>% 
-    select(parameter, level, group, Costs, QALYs) %>%
+# ---- Base Analysis ----
+f_analysisBase <- function(model_output, id_cols = NULL) {
+  results <- bind_rows(model_output) %>%
+    select(any_of(id_cols), group, Costs, QALYs) %>%
     pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>%
     mutate(
       dCost = Costs_trt - Costs_soc,
       dQALY = QALYs_trt - QALYs_soc,
-      icer = dCost/dQALY
+      icer = dCost / dQALY
     )
-  
-  
-  return(resultsDSA)
+  return(results)
 }
+
 
 # ---- Probablistic sensitivity analysis (psa) ---- 
 
@@ -71,36 +39,7 @@ f_analysisPSA = function(model_output){
   
 }
 
-# ---- Scenario Analysis ----
-f_analysisScenario = function(model_output, scenarios){
-  
-  
-  model_output = outcomes[["scenario"]]
-  scenarios = scenario_vars
 
-  
-  # 1: Adding Scenario variables   
-  scenario_outcomes = lapply(model_output, function(df){
-    
-    df %>% mutate(parameter = c("base", names(scenarios)))
-    
-  })
-  
-
-  
-  # 2: resultsScenario
-  resultsScenario <- bind_rows(scenario_outcomes) %>% 
-    select(parameter, group, Costs, QALYs) %>%
-    pivot_wider(names_from = group, values_from = c(Costs, QALYs)) %>%
-    mutate(
-      dCost = Costs_trt - Costs_soc,
-      dQALY = QALYs_trt - QALYs_soc,
-      icer = dCost/dQALY
-    )
-  
-  
-  return(resultsScenario)
-}
 
 # ---- Microsimulation ---- 
 f_analysisMicroSim = function(model_output){
