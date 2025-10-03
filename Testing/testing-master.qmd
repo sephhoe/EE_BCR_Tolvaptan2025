@@ -134,74 +134,39 @@ source("R/models.R")
 
 # ---- Running models ----
 
-  outcomes <- list()
+outcomes <- list()
 
-# Base: base-case analysis
-  outcomes[["base"]][["trt"]] = f_wrapper(parameter_sheet = param$base,
-                                          model = m_markov,
-                                          trt = T,
-                                          mortality_data = mort,
-                                          cycle = cycle_prop) %>% 
-    mutate(group = "trt")
-  
-  outcomes[["base"]][["soc"]] = f_wrapper(parameter_sheet = param$base,
-                                          model = m_markov,
-                                          trt = F,
-                                          mortality_data = mort,
-                                          cycle = cycle_prop) %>% 
-    mutate(group = "soc")
-  
-# dsa: deterministic sensitivity analysis
-  outcomes[["dsa"]][["trt"]] = f_wrapper(parameter_sheet = param$dsa,
-                                         model = m_markov,
-                                         trt = T,
-                                         mortality_data = mort,
-                                         n_sim = nrow(param$dsa),
-                                         cycle = cycle_prop) %>% 
-    mutate(group = "trt")
-  
-    outcomes[["dsa"]][["soc"]] = f_wrapper(parameter_sheet = param$dsa,
-                                           model = m_markov,
-                                           trt = F,
-                                           mortality_data = mort,
-                                           n_sim = nrow(param$dsa),
-                                           cycle = cycle_prop) %>% 
-    mutate(group = "soc")
+# Define a lookup of analysis types and their settings
+  model_specs <- list(
+    base     = list(param = param$base, n_sim = 1),
+    dsa      = list(param = param$dsa,      n_sim = nrow(param$dsa)),
+    psa      = list(param = param$psa,      n_sim = 1000),
+    scenario = list(param = param$scenario, n_sim = nrow(param$scenario))
+  )
 
-# psa: probablistic sensitivity analysis
-    outcomes[["psa"]][["trt"]] = f_wrapper(parameter_sheet = param$psa,
-                                           model = m_markov,
-                                           trt = T,
-                                           mortality_data = mort,
-                                           n_sim = 1000,
-                                           cycle = cycle_prop) %>% 
-      mutate(group = "trt")
-  
-    outcomes[["psa"]][["soc"]] = f_wrapper(parameter_sheet = param$psa,
-                                           model = m_markov,
-                                           trt = F,
-                                           mortality_data = mort,
-                                           n_sim = 1000,
-                                           cycle = cycle_prop) %>% 
-    mutate(group = "soc")
-    
+# Generate outcomes for all types
+  outcomes <- lapply(model_specs, function(spec) {
+    list(
+      trt = f_wrapper(
+        parameter_sheet = spec$param,
+        model           = m_markov,
+        trt             = TRUE,
+        mortality_data  = mort,
+        n_sim           = spec$n_sim,
+        cycle           = cycle_prop
+      ) %>% mutate(group = "trt"),
+      
+      soc = f_wrapper(
+        parameter_sheet = spec$param,
+        model           = m_markov,
+        trt             = FALSE,
+        mortality_data  = mort,
+        n_sim           = spec$n_sim,
+        cycle           = cycle_prop
+      ) %>% mutate(group = "soc")
+    )
+  })
 
-# scenario: scenario analysis
-   outcomes[["scenario"]][["trt"]] = f_wrapper(parameter_sheet = param$scenario,
-                                         model = m_markov,
-                                         trt = T,
-                                         mortality_data = mort,
-                                         n_sim = nrow(param$scenario),
-                                         cycle = cycle_prop) %>% 
-    mutate(group = "trt")
-  
-    outcomes[["scenario"]][["soc"]] = f_wrapper(parameter_sheet = param$scenario,
-                                           model = m_markov,
-                                           trt = F,
-                                           mortality_data = mort,
-                                           n_sim = nrow(param$scenario),
-                                           cycle = cycle_prop) %>% 
-    mutate(group = "soc")
     
 # MicroSim: microsimulation
   outcomes[["microSim"]][["trt"]] = m_MicroSim(model = m_markov, n.i = 1e5, input = param$base, cycle = cycle_prop, Trt = T)
