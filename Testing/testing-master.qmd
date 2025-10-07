@@ -32,15 +32,22 @@ source("R/global.R")
   
 # dsa_var: DSA variables
   dsa_vars = c(
+    
     # costs
     grep("^c\\.", param_raw$param_name, value = TRUE),
-    grep("^q\\.", param_raw$param_name, value = TRUE)
+    
+    # utilities
+    grep("^q\\.", param_raw$param_name, value = TRUE),
+    
+    # treatment effect
+    "e.tolv_prob"
     
   )
 
   
 # scenario_vars Scenario variables
   scenario_vars <- list(
+    e_tolv_chebib = list(e.tolv_prob = 1.66/3.99),
     tolvaptan_20 = list(c.tolv = 20000),
     tolvaptan_10 = list(c.tolv = 10000),
     discount_0 = list(disc = 0.03),

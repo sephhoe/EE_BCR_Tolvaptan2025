@@ -130,8 +130,15 @@ f_milround <- function(x){
 
 ```
 
+```{r}
+
+```
+
+# Results
+In the base case analysis, the incremental cost and QALYs for tolvaptan compared to standard of care after discounting was `r dollar(analysis[["base"]]$dCost[1])` and `r round(analysis[["base"]]$dQALY, 2)`, respectively. The resulting ICER was `r dollar(analysis[["base"]]$icer[1])` per QALY. In our microsimulation of 100,000 patients per group, tolvaptan increased life by `r analysis[["microSim"]][["outcome"]]$delta_Death[1]` years and delayed median age of developing ESRD by `r analysis[["microSim"]][["outcome"]]$delta_Esrd[1]` years
+
 ## Base-case analysis
-**Table. Base-case**
+**Table 2. Base-case**
 ```{r, }
 #| echo: false
 #| message: false
@@ -158,6 +165,35 @@ analysis[["base"]] %>%
      )
    
 
+```
+
+## Microsimulation outcomes
+**Table 3. microsimulation outcomes**
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+analysis[["microSim"]]$outcome %>% 
+  select(Costs_trt, EsrdAgeMed_trt, DeathAgeMed_trt, Costs_soc, EsrdAgeMed_soc, DeathAgeMed_soc, icer_Esrd, icer_Death) %>% 
+  mutate(
+    
+    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
+    
+  ) %>% 
+  rename("Tolvaptan costs" = Costs_trt,
+         "Tolvaptan median ESRD age" = EsrdAgeMed_trt,
+         "Tolvaptan median death age" = DeathAgeMed_trt,
+         "SoC costs" = Costs_soc, 
+         "SoC median ESRD age" = EsrdAgeMed_soc,
+         "Soc median death age" = DeathAgeMed_soc,
+         "Cost per year until ESRD" = icer_Esrd,
+         "Cost per life-year" = icer_Death) %>% 
+  
+  f_gtfmt_plain() %>% 
+  tab_footnote(
+     footnote = c("Costs are in $CAD."," Abbreviations: SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
+     )
 ```
 
 ## Sensitivity analysis
@@ -225,30 +261,4 @@ analysis[["scenario"]] %>%
      )
 ```
 
-## Microsimulation outcomes
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
 
-analysis[["microSim"]]$outcome %>% 
-  select(Costs_trt, EsrdAgeMed_trt, DeathAgeMed_trt, Costs_soc, EsrdAgeMed_soc, DeathAgeMed_soc, icer_Esrd, icer_Death) %>% 
-  mutate(
-    
-    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
-    
-  ) %>% 
-  rename("Tolvaptan costs" = Costs_trt,
-         "Tolvaptan median ESRD age" = EsrdAgeMed_trt,
-         "Tolvaptan median death age" = DeathAgeMed_trt,
-         "SoC costs" = Costs_soc, 
-         "SoC median ESRD age" = EsrdAgeMed_soc,
-         "Soc median death age" = DeathAgeMed_soc,
-         "Cost per year until ESRD" = icer_Esrd,
-         "Cost per life-year" = icer_Death) %>% 
-  
-  f_gtfmt_plain() %>% 
-  tab_footnote(
-     footnote = c("Costs are in $CAD."," Abbreviations: SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
-     )
-```
