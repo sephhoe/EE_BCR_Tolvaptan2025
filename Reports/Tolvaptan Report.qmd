@@ -127,18 +127,18 @@ f_milround <- function(x){
 # List to environment  
   list2env(reportParams, envir = environment())
 
+# Additional parameters
+  wtp = 50000
 
+  Scenario = setNames(analysis[["scenario"]]$icer, analysis[["scenario"]]$parameter)    
 ```
 
-```{r}
-
-```
 
 # Results
-In the base case analysis, the incremental cost and QALYs for tolvaptan compared to standard of care after discounting was `r dollar(analysis[["base"]]$dCost[1])` and `r round(analysis[["base"]]$dQALY, 2)`, respectively. The resulting ICER was `r dollar(analysis[["base"]]$icer[1])` per QALY. In our microsimulation of 100,000 patients per group, tolvaptan increased life by `r analysis[["microSim"]][["outcome"]]$delta_Death[1]` years and delayed median age of developing ESRD by `r analysis[["microSim"]][["outcome"]]$delta_Esrd[1]` years
+  In the base-case analysis, initiating tolvaptan in patients with ADPKD resulted in higher costs and greater health benefits compared to standard of care. After discounting, the incremental cost and QALYs gained were `r dollar(analysis[["base"]]$dCost[1])` and `r round(analysis[["base"]]$dQALY, 2)`, respectively. This corresponded to an ICER of `r dollar(analysis[["base"]]$icer[1])` per QALY gained. In the microsimulation of 100,000 patients per group, tolvaptan extended life expectancy by `r analysis[["microSim"]][["outcome"]]$delta_Death[1]` years and delayed the median age at onset of ESRD by `r analysis[["microSim"]][["outcome"]]$delta_Esrd[1]` years.
 
 ## Base-case analysis
-**Table 2. Base-case**
+**Table. Base-case results**
 ```{r, }
 #| echo: false
 #| message: false
@@ -167,8 +167,7 @@ analysis[["base"]] %>%
 
 ```
 
-## Microsimulation outcomes
-**Table 3. microsimulation outcomes**
+**Table. Microsimulation outcomes**
 ```{r}
 #| echo: false
 #| message: false
@@ -197,8 +196,9 @@ analysis[["microSim"]]$outcome %>%
 ```
 
 ## Sensitivity analysis
+  In the one-way deterministic sensitivity analysis, we found that the utility values for CKD stages 2 and ESRD, the cost of tolvaptan, and the effect of tolvaptan on reducing eGFR decline had the greatest impact on the cost-effectiveness results. Across all uncertainty ranges, the ICER remained above the WTP threshold of `r dollar(wtp)` per QALY. Using the tolvaptan eGFR reduction effect from the pooled analysis lowered the ICER by `r round((1 - Scenario["e_tolv_chebib"]/Scenario["base"])*100,0)`%. A price reduction of tolvaptan by 50% and 75% decreased the ICER to `r dollar(Scenario["tolvaptan_20"])` and `r dollar(Scenario["tolvaptan_10"])`, respectively. Shortening the time horizon substantially increased the ICER, as there was insufficient time to realize the long-term benefits of tolvaptan. When accounting for the simultaneous uncertainty of all model parameters in the probabilistic sensitivity analysis, all simulations indicated that tolvaptan was not cost-effective at a WTP of `r dollar(wtp)`.
 
-### Deterministic
+
 **Figure. Tornado plot for deterministic sensitivity analysis**
 ```{r}
 #| echo: false
@@ -211,6 +211,7 @@ tornado[["plot"]]
 **Table. Deterministic sensitivity analysis**
 ```{r}
 #| echo: false
+#| results: hide
 #| message: false
 #| warning: false
 
@@ -219,7 +220,47 @@ tornado[["table"]] %>%
   f_gtfmt_plain()
 ```
 
-### Probablistic
+**Table. Scenario Analyses**
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+analysis[["scenario"]] %>% 
+  select(parameter, Costs_trt, QALYs_trt, Costs_soc, QALYs_soc, icer) %>% 
+  mutate(
+    
+    across(starts_with("QALYs"), ~ round(.x, 1)),
+    
+    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F)) 
+    
+  ) %>% 
+  mutate(parameter = recode(parameter,
+                            "base" = "Base-case",
+                            "e_tolv_chebib" = "Tolvaptan 41% relative reduction in eGFR",
+                            "tolvaptan_20" = "Tolvaptan 50% price reduction",
+                            "tolvaptan_10" = "Tolvaptan 75% price reduction",
+                            "discount_0" = "Discount rate 0%",
+                            "discount_3" = "Discount rate 3%",
+                            "th_10" = "Time horizon at 10 years",
+                            "th_30" = "Time horizon at 30 years"
+    
+  ) ) %>% 
+  rename("Parameter" = parameter,
+         "Tolvaptan costs" = Costs_trt,
+         "SoC costs" = Costs_soc, 
+         "Tolvaptan QALYs" = QALYs_trt, 
+         "SoC QALYs" = QALYs_soc,
+         "ICER" = icer) %>% 
+  
+  f_gtfmt_plain() %>% 
+  tab_footnote(
+     footnote = c("Costs are in $CAD.","Abbreviations: ICER = incremental cost-effectiveness ratio; SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
+     )
+```
+
+
+**Figure. Cost-effectiveness plane**
 ```{r}
 #| echo: false
 #| message: false
@@ -233,32 +274,4 @@ cea_plane  +
       axis.title.x = element_text(margin = margin(r = 10), size = 16),
       axis.title.y = element_text(margin = margin(r = 10), size = 16))
 ```
-
-### Scenario analysis
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-
-analysis[["scenario"]] %>% 
-  select(parameter, Costs_trt, QALYs_trt, Costs_soc, QALYs_soc, icer) %>% 
-  mutate(
-    
-    across(starts_with("QALYs"), ~ round(.x, 1)),
-    
-    across(starts_with(c("Costs","icer")), ~format(round(.x, 0), big.mark = ",", scientific = F))
-    
-  ) %>% 
-  rename("Tolvaptan costs" = Costs_trt,
-         "SoC costs" = Costs_soc, 
-         "Tolvaptan QALYs" = QALYs_trt, 
-         "SoC QALYs" = QALYs_soc,
-         "ICER" = icer) %>% 
-  
-  f_gtfmt_plain() %>% 
-  tab_footnote(
-     footnote = c("Costs are in $CAD.","Abbreviations: ICER = incremental cost-effectiveness ratio; SoC = Standard of care; QALYs = Quality-adjusted Life-Years.")
-     )
-```
-
 

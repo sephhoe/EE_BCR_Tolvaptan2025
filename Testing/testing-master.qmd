@@ -226,7 +226,7 @@ source("R/output.R")
   
   
 # ---- CEA Plane ----
-  reportOutput[["cea_plane"]] = plot_cea_plane(df = analysis[["psa"]]$sim, x = "dQALY", y = "dCost", wtp = 150000)
+  reportOutput[["cea_plane"]] = plot_cea_plane(df = analysis[["psa"]]$sim, x = "dQALY", y = "dCost", wtp = 50000)
 
   ggsave(paste0(save,"CEA Plane Plot.png"), height = 7, width = 11, plot = reportOutput[["cea_plane"]], dpi=300)
   
