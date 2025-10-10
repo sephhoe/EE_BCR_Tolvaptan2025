@@ -240,6 +240,7 @@ analysis[["scenario"]] %>%
                             "e_tolv_chebib" = "Tolvaptan 41% relative reduction in eGFR",
                             "tolvaptan_20" = "Tolvaptan 50% price reduction",
                             "tolvaptan_10" = "Tolvaptan 75% price reduction",
+                            "tolv_10_and_e_tolv" = "Tolvaptan 75% price reduction & Tolvaptan 41% reduction in eGFR",
                             "discount_0" = "Discount rate 0%",
                             "discount_3" = "Discount rate 3%",
                             "th_10" = "Time horizon at 10 years",

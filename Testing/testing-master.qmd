@@ -50,6 +50,7 @@ source("R/global.R")
     e_tolv_chebib = list(e.tolv_prob = 1.66/3.99),
     tolvaptan_20 = list(c.tolv = 20000),
     tolvaptan_10 = list(c.tolv = 10000),
+    tolv_10_and_e_tolv = list(c.tolv = 10000, e.tolv_prob = 1.66/3.99),
     discount_0 = list(disc = 0.03),
     discount_3 = list(disc = 0),
     th_10 = list(th = 10),
