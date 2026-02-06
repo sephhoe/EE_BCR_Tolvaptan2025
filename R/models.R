@@ -14,13 +14,15 @@ m_markov = function(parameter_list, mortality_data, cycle,
              0, # c3b
              0, # c4
              0, # c5
+             0, # hd
+             0, # kt
              0) # d
 
 # n.t: Total number of cycles to run the model  
   n.t   <- parameter_list[["th"]] * 1/(cycle)  # Number of cycles (years), counting the initial year in the time horizon
 
 # v.n: vector of health state names    
-  v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "d")  
+  v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "hd", "kt", "d")  
   n.s   <- length(v.n)  
   
 # discounting 
@@ -112,37 +114,99 @@ m_markov = function(parameter_list, mortality_data, cycle,
   #: Transition states
     
   ## : c2
-    states.c2 = c(p.c2_c3a, 0, 0, 0, p.d[["c2"]][i - 1])
-    rem.c2 = 1 - sum(states.c2) # p of remaining in c2
+    states.c2 = c(p.c2_c3a, # 3a
+                  0, # 3b 
+                  0, # 4
+                  0, # 5
+                  0, # hd
+                  0, # kt
+                  p.d[["c2"]][i - 1] # d
+                  )
     
-    tr.c2 = append(states.c2, rem.c2, after = 0) 
+    rem.c2 = 1 - sum(states.c2) # p of remaining in c2
+    tr.c2 = append(states.c2, rem.c2, after = 0)
   
   ## : c3a
-    states.c3a = c(0, p.c3a_c3b, 0, 0, p.d[["c3a"]][i - 1])
-    rem.c3a = 1 - sum(states.c3a) # p of remaining in c3a   
+    states.c3a = c(0, # 2
+                   p.c3a_c3b, # 3b
+                   0, # 4
+                   0, # 5
+                   0, # hd
+                   0, # kt
+                   p.d[["c3a"]][i - 1]
+                   ) # d
     
+    rem.c3a = 1 - sum(states.c3a) # p of remaining in c3a   
     tr.c3a = append(states.c3a, rem.c3a, after = 1) 
   
   ## : c3b
-    states.c3b = c(0, 0, p.c3b_c4, 0, p.d[["c3b"]][i - 1])
-    rem.c3b = 1 - sum(states.c3b) # p of remaining in c3b   
+    states.c3b = c(0, # 2
+                   0, # 3a
+                   p.c3b_c4, # 4
+                   0, # 5
+                   0, # hd
+                   0, # kt
+                   p.d[["c3b"]][i - 1] # d
+                   )
     
+    rem.c3b = 1 - sum(states.c3b) # p of remaining in c3b   
     tr.c3b = append(states.c3b, rem.c3b, after = 2)     
   
   ## : c4
-    states.c4 = c(0, 0, 0, p.c4_c5, p.d[["c4"]][i - 1])
-    rem.c4 = 1 - sum(states.c4) # p of remaining in c4   
+    states.c4 = c(0, # 2
+                  0, # 3a
+                  0, # 3b
+                  p.c4_c5, # 5
+                  0, # hd
+                  0, # kt
+                  p.d[["c4"]][i - 1] # d
+                  )
     
+    rem.c4 = 1 - sum(states.c4) # p of remaining in c4   
     tr.c4 = append(states.c4, rem.c4, after = 3)         
     
   ## : c5
-    states.c5 = c(0, 0, 0, 0, p.d[["c5"]][i - 1])
-    rem.c5 = 1 - sum(states.c5) # p of remaining in c5  
+    states.c5 = c(0, # 2
+                  0, # 3a
+                  0, # 3b
+                  0, # 4
+                  p.c5_hd, # hd
+                  p.c5_kt, # kt
+                  p.d[["c5"]][i - 1] # TODO fix death
+                  )
     
-    tr.c5 = append(states.c5, rem.c5, after = 4)          
+    rem.c5 = 1 - sum(states.c5) # p of remaining in c5  
+    tr.c5 = append(states.c5, rem.c5, after = 4)
+    
+  ## : hd
+    states.hd = c(0, # 2
+                  0, # 3a
+                  0, # 3b
+                  0, # 4
+                  0, # 5
+                  p.hd_kt, # kt
+                  p.d[["hd"]][i - 1] # TODO fix death
+    )
+    
+    rem.hd = 1 - sum(states.hd) # p of remaining in hd  
+    tr.hd = append(states.hd, rem.hd, after = 5)
+    
+  ## : hd
+    states.kt = c(0, # 2
+                  0, # 3a
+                  0, # 3b
+                  0, # 4
+                  0, # 5
+                  p.kt_hd, # hd 
+                  p.d[["kt"]][i - 1] # TODO fix death
+    )
+    
+    rem.kt = 1 - sum(states.kt) # p of remaining in kt
+    tr.kt = append(states.kt, rem.kt, after = 6)  
+    
   
   ## : d
-    tr.d = c(0,0,0,0,0,1) # p of d
+    tr.d = c(0,0,0,0,0,0,0,1) # p of d
     
   #: Transition matrix (for this cycle)
     m.P <- matrix(c(
