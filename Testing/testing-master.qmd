@@ -28,7 +28,7 @@ source("R/global.R")
   mort = read.csv("Input/mortality_2023.csv")
 
 # cycle_prop: cycle in years     
-  cycle_prop = 1
+  cycle_prop = 0.25
   
 # dsa_var: DSA variables
   dsa_vars = c(

@@ -3,6 +3,12 @@
 m_markov = function(parameter_list, mortality_data, cycle,
                     trt = F, res = F){
   
+# model testing
+  parameter_list = param$base
+  mortality_data = mort
+  cycle = cycle_prop
+  trt = T
+    
 # Reading in parameters   
   parameter_list = as.list(parameter_list)
   
@@ -55,7 +61,9 @@ m_markov = function(parameter_list, mortality_data, cycle,
   m.TR <- matrix(0, nrow = n.t + 1, ncol = n.s, 
                  dimnames = list(paste("cycle", 0:n.t, sep = ""), v.n))
   
-  
+
+# kt.TR
+  kt.TR <- rep(0, n.t + 1)
 
 # m.State: death vector 
   m.State = rep(list(m.TR), n.s)
@@ -65,6 +73,7 @@ m_markov = function(parameter_list, mortality_data, cycle,
 # ---- Model ----
   m.TR[1, ]  <- v.M_1  # Initial state
 
+  
 # trt: Treatment Modifier
   
   if(trt) {
@@ -108,7 +117,6 @@ m_markov = function(parameter_list, mortality_data, cycle,
   
   
 #: Model
-  
   for (i in 2:(n.t + 1)) {
 
   #: Transition states
@@ -165,40 +173,63 @@ m_markov = function(parameter_list, mortality_data, cycle,
     rem.c4 = 1 - sum(states.c4) # p of remaining in c4   
     tr.c4 = append(states.c4, rem.c4, after = 3)         
     
-  ## : c5
-    states.c5 = c(0, # 2
-                  0, # 3a
-                  0, # 3b
-                  0, # 4
-                  p.c5_hd, # hd
-                  p.c5_kt, # kt
-                  p.d[["c5"]][i - 1] # TODO fix death
-                  )
+  # ## : c5
+  #   h_hd <- -log(1 - parameter_list[["p.c5_hd"]])
+  #   h_kt <- -log(1 - parameter_list[["p.c5_kt"]])
+  #   h_death <- -log(1 - p.d[["c5"]][i - 1])
+  #   
+  #   h_total = h_hd + h_kt + h_death
+  #   p_total <- 1 - exp(-h_total)
+  #   
+  #   p.c5_hd = h_hd/h_total * p_total
+  #   p.c5_kt = h_kt/h_total * p_total
+  #   p.c5_death = h_death/h_total * p_total
+  #   
+  #   
+  #   states.c5 = c(0, # 2
+  #                 0, # 3a
+  #                 0, # 3b
+  #                 0, # 4
+  #                 p.c5_hd, # hd
+  #                 p.c5_kt, # kt
+  #                 p.c5_death # d
+  #                 )
+    
+      states.c5 = c(0, # 2
+                    0, # 3a
+                    0, # 3b
+                    0, # 4
+                    parameter_list[["p.c5_hd"]], # hd
+                    parameter_list[["p.c5_kt"]], # kt
+                    p.d[["c5"]][i - 1] # d
+                    )
     
     rem.c5 = 1 - sum(states.c5) # p of remaining in c5  
     tr.c5 = append(states.c5, rem.c5, after = 4)
     
   ## : hd
+
+    
     states.hd = c(0, # 2
                   0, # 3a
                   0, # 3b
                   0, # 4
                   0, # 5
-                  p.hd_kt, # kt
-                  p.d[["hd"]][i - 1] # TODO fix death
+                  parameter_list[["p.hd_kt"]], # kt
+                  p.d[["c5"]][i - 1] 
     )
     
     rem.hd = 1 - sum(states.hd) # p of remaining in hd  
     tr.hd = append(states.hd, rem.hd, after = 5)
     
-  ## : hd
+  ## : kt
     states.kt = c(0, # 2
                   0, # 3a
                   0, # 3b
                   0, # 4
                   0, # 5
-                  p.kt_hd, # hd 
-                  p.d[["kt"]][i - 1] # TODO fix death
+                  parameter_list[["p.kt_hd"]], # hd 
+                  p.d[["c5"]][i - 1] 
     )
     
     rem.kt = 1 - sum(states.kt) # p of remaining in kt
@@ -221,14 +252,31 @@ m_markov = function(parameter_list, mortality_data, cycle,
       
       tr.c5, # c5
       
+      tr.hd, # hd
+      
+      tr.kt, # kt
+      
       tr.d # d (absorbing state)
       
       ),
       
       nrow = n.s, ncol = n.s, byrow = TRUE, dimnames = list(v.n, v.n))
     
+    # Individual value check
+    if (any(m.P < -1e-12 | m.P > 1 + 1e-12)) {
+      stop("Transition matrix contains probabilities outside [0,1]")
+    }
+    
+    # RowSum check
+    if (any(abs(rowSums(m.P) - 1) > 1e-8)) {
+      stop("Transition matrix rows do not sum to 1")
+    }
+    
+    
   # Update state transitions
     m.TR[i, ] <- t(m.TR[i - 1, ]) %*% m.P
+    
+    kt.TR[i] <- m.TR[i - 1, "c5"] * m.P["c5", "kt"]
   
   # Transition vector
     m.State[["c2"]][i, ] = tr.c2
@@ -236,18 +284,22 @@ m_markov = function(parameter_list, mortality_data, cycle,
     m.State[["c3b"]][i, ] = tr.c3b
     m.State[["c4"]][i, ] = tr.c4
     m.State[["c5"]][i, ] = tr.c5
+    m.State[["hd"]][i, ] = tr.hd
+    m.State[["kt"]][i, ] = tr.kt
     m.State[["d"]][i, ] = tr.d
 
   
+    
   }
 
   
-    # m.TR # check for matrix
-    # m.State
     
 # ---- Outcomes ----
   
+  # TODO: change q and c 
+  
 #: Cost  
+  # NOTE: if treatment = False, then c.trt = 0. No trt cost in stage 5.  
   
   v.c = c(
       parameter_list[["c.c2"]] + c.trt, 
@@ -255,13 +307,26 @@ m_markov = function(parameter_list, mortality_data, cycle,
       parameter_list[["c.c3b"]] + c.trt, 
       parameter_list[["c.c4"]] + c.trt, 
       parameter_list[["c.c5"]], 
+      parameter_list[["c.hd"]], 
+      parameter_list[["c.rrt_y1"]], 
       0
-    ) # NOTE: if treatment = False, then c.trt = 0. No trt cost in stage 5.
-  
-  # v.c[-n.s] = v.c[-n.s]  + c.trt # treatment option
+    ) 
   
   names(v.c) =  v.n
   
+  # initialize transition cost matrix
+  m.R.cost <- matrix(0, 
+                     nrow = length(v.n), 
+                     ncol = length(v.n),
+                     dimnames = list(v.n, v.n))
+  
+  # add one-time cost for transition c5 -> rrt
+  m.R.cost["c5", "kt"] <- parameter_list[["c.rrt_init"]]
+  m.P.cost <- m.P * m.R.cost
+  
+  
+  m.R.cost  
+
 #: QoL
   v.u = c(
     parameter_list[["q.c2"]], 
