@@ -27,7 +27,7 @@ source("R/global.R")
 # mort_raw: reading in mortality dataset
   mort = read.csv("Input/mortality_2023.csv")
 
-# cycle_prop: cycle in years     
+# cycle_prop: cycle length in years     
   cycle_prop = 0.25
   
 # dsa_var: DSA variables
@@ -44,7 +44,6 @@ source("R/global.R")
     
   )
 
-  0
 # scenario_vars Scenario variables
   scenario_vars <- list(
     mayo_1 = list(e.tolv_prob = 1.66/3.99),
