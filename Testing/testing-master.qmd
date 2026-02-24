@@ -91,7 +91,7 @@ source("R/data-processing.R")
 # ---- Data adjustments ----  
   
 # param_costAdj: Adjusting cost parameters with CPI
-  param_raw = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
+  processed_dat = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
     
   
 # processed_dat: Cycle adjustment of parameters

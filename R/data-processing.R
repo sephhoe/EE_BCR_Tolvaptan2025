@@ -18,7 +18,7 @@ f_costAdj = function(data,
     left_join(index, by =  c("cost_year" = "ref_year")) %>% 
     
     mutate(value = ifelse(
-      category == "cost" & !is.na(cost_year), round(value_unadj * (cpi_adj/cpi_year)), value
+      category == "cost" & !is.na(cost_year) & cost_adjust == 1, round(value * (cpi_adj/cpi_year)), value
       )
     )
   
