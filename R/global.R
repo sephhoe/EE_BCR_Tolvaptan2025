@@ -21,7 +21,10 @@ librarian::shelf(
   knitr,
   quarto,
   Hmisc,
-  lubridate
+  lubridate,
+  truncnorm,
+  gtools,
+  stringr
 )
 
 options(scipen = 999)
