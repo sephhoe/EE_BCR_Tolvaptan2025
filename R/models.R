@@ -3,34 +3,17 @@
 m_markov = function(parameter_list, mortality_data, cycle,
                     trt = F, res = F){
   
-# model testing
-  parameter_list = param$base
-  mortality_data = mort
-  cycle = cycle_prop
-  trt = T
-    
 # Reading in parameters   
   parameter_list = as.list(parameter_list)
   
 # ---- Arguments ---- 
-  
-# v.M_1:   initial allocation of cohort across states  
-  v.M_1 <- c(1, # c2
-             0, # c3a
-             0, # c3b
-             0, # c4
-             0, # c5
-             0, # hd
-             0, # kt
-             0) # d
+
+
 
 # n.t: Total number of cycles to run the model  
   n.t   <- parameter_list[["th"]] * 1/(cycle)  # Number of cycles (years), counting the initial year in the time horizon
-
-# v.n: vector of health state names    
-  v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "hd", "kt", "d")  
-  n.s   <- length(v.n)  
   
+
 # discounting 
   d.c = d.e = parameter_list[["disc"]]
   
@@ -55,8 +38,21 @@ m_markov = function(parameter_list, mortality_data, cycle,
     c5 = f_probAdj(p = mortality_data$prob_death, HR = parameter_list[["hr.c5m"]])
     
   )
-  
 
+# Health States
+  
+  # Tunnel states
+  n.kt_tunnel = 1/cycle
+  kt_tunnel_states = paste0("kt_", 1:n.kt_tunnel)
+  
+  # v.n: vector of health state names    
+  v.n   <- c("c2", "c3a", "c3b", "c4", "c5", "hd", kt_tunnel_states, "kt", "d")  
+  n.s   <- length(v.n)  
+  
+  # v.M_1:   initial allocation of cohort across states (all patients start in first stage)
+  v.M_1 <- numeric(n.s)
+  v.M_1[1] <- 1
+  
 # m.TR: Transition matrix  
   m.TR <- matrix(0, nrow = n.t + 1, ncol = n.s, 
                  dimnames = list(paste("cycle", 0:n.t, sep = ""), v.n))
@@ -122,145 +118,105 @@ m_markov = function(parameter_list, mortality_data, cycle,
   #: Transition states
     
   ## : c2
-    states.c2 = c(p.c2_c3a, # 3a
-                  0, # 3b 
-                  0, # 4
-                  0, # 5
-                  0, # hd
-                  0, # kt
-                  p.d[["c2"]][i - 1] # d
-                  )
+    tr.c2 = setNames(rep(0, n.s), v.n)
     
-    rem.c2 = 1 - sum(states.c2) # p of remaining in c2
-    tr.c2 = append(states.c2, rem.c2, after = 0)
-  
+    tr.c2[["c3a"]] = p.c2_c3a
+    tr.c2[["d"]] = p.d[["c2"]][i - 1]
+    tr.c2[["c2"]] = 1 - sum(tr.c2)
+    
   ## : c3a
-    states.c3a = c(0, # 2
-                   p.c3a_c3b, # 3b
-                   0, # 4
-                   0, # 5
-                   0, # hd
-                   0, # kt
-                   p.d[["c3a"]][i - 1]
-                   ) # d
+    tr.c3a = setNames(rep(0, n.s), v.n)
     
-    rem.c3a = 1 - sum(states.c3a) # p of remaining in c3a   
-    tr.c3a = append(states.c3a, rem.c3a, after = 1) 
-  
+    tr.c3a[["c3b"]] = p.c3a_c3b
+    tr.c3a[["d"]] = p.d[["c3a"]][i - 1]
+    tr.c3a[["c3a"]] = 1 - sum(tr.c3a)
+    
+    
   ## : c3b
-    states.c3b = c(0, # 2
-                   0, # 3a
-                   p.c3b_c4, # 4
-                   0, # 5
-                   0, # hd
-                   0, # kt
-                   p.d[["c3b"]][i - 1] # d
-                   )
+    tr.c3b = setNames(rep(0, n.s), v.n)
     
-    rem.c3b = 1 - sum(states.c3b) # p of remaining in c3b   
-    tr.c3b = append(states.c3b, rem.c3b, after = 2)     
+    tr.c3b[["c4"]] = p.c3b_c4
+    tr.c3b[["d"]] = p.d[["c3b"]][i - 1]
+    tr.c3b[["c3b"]] = 1 - sum(tr.c3b)
+    
+    
   
   ## : c4
-    states.c4 = c(0, # 2
-                  0, # 3a
-                  0, # 3b
-                  p.c4_c5, # 5
-                  0, # hd
-                  0, # kt
-                  p.d[["c4"]][i - 1] # d
-                  )
+    tr.c4 = setNames(rep(0, n.s), v.n)
     
-    rem.c4 = 1 - sum(states.c4) # p of remaining in c4   
-    tr.c4 = append(states.c4, rem.c4, after = 3)         
+    tr.c4[["c5"]] = p.c4_c5
+    tr.c4[["d"]] = p.d[["c4"]][i - 1]
+    tr.c4[["c4"]] = 1 - sum(tr.c4)
     
-  # ## : c5
-  #   h_hd <- -log(1 - parameter_list[["p.c5_hd"]])
-  #   h_kt <- -log(1 - parameter_list[["p.c5_kt"]])
-  #   h_death <- -log(1 - p.d[["c5"]][i - 1])
-  #   
-  #   h_total = h_hd + h_kt + h_death
-  #   p_total <- 1 - exp(-h_total)
-  #   
-  #   p.c5_hd = h_hd/h_total * p_total
-  #   p.c5_kt = h_kt/h_total * p_total
-  #   p.c5_death = h_death/h_total * p_total
-  #   
-  #   
-  #   states.c5 = c(0, # 2
-  #                 0, # 3a
-  #                 0, # 3b
-  #                 0, # 4
-  #                 p.c5_hd, # hd
-  #                 p.c5_kt, # kt
-  #                 p.c5_death # d
-  #                 )
     
-      states.c5 = c(0, # 2
-                    0, # 3a
-                    0, # 3b
-                    0, # 4
-                    parameter_list[["p.c5_hd"]], # hd
-                    parameter_list[["p.c5_kt"]], # kt
-                    p.d[["c5"]][i - 1] # d
-                    )
+    ## : c5  
+    tr.c5 = setNames(rep(0, n.s), v.n)
     
-    rem.c5 = 1 - sum(states.c5) # p of remaining in c5  
-    tr.c5 = append(states.c5, rem.c5, after = 4)
+    tr.c5[["hd"]] = parameter_list[["p.c5_hd"]]
+    tr.c5[["kt_1"]] = parameter_list[["p.c5_kt"]]
+    tr.c5[["d"]] = p.d[["c5"]][i - 1]
+    tr.c5[["c5"]] = 1 - sum(tr.c5)
     
   ## : hd
-
+    tr.hd = setNames(rep(0, n.s), v.n)
     
-    states.hd = c(0, # 2
-                  0, # 3a
-                  0, # 3b
-                  0, # 4
-                  0, # 5
-                  parameter_list[["p.hd_kt"]], # kt
-                  p.d[["c5"]][i - 1] 
-    )
-    
-    rem.hd = 1 - sum(states.hd) # p of remaining in hd  
-    tr.hd = append(states.hd, rem.hd, after = 5)
+    tr.hd[["kt_1"]] = parameter_list[["p.hd_kt"]]
+    tr.hd[["d"]] = p.d[["c5"]][i - 1]
+    tr.hd[["hd"]] = 1 - sum(tr.hd)
     
   ## : kt
-    states.kt = c(0, # 2
-                  0, # 3a
-                  0, # 3b
-                  0, # 4
-                  0, # 5
-                  parameter_list[["p.kt_hd"]], # hd 
-                  p.d[["c5"]][i - 1] 
-    )
+    kt_tunnel_list <- list()
     
-    rem.kt = 1 - sum(states.kt) # p of remaining in kt
-    tr.kt = append(states.kt, rem.kt, after = 6)  
-    
+    for (k in seq_along(kt_tunnel_states)) {
+      
+      current_state <- kt_tunnel_states[k]
+      
+      states.kt <- setNames(rep(0, n.s), v.n)
+      
+      # Graft failure
+      states.kt["hd"] <- parameter_list[["p.kt_hd"]]
+      
+      # Death
+      states.kt["d"] <- p.d[["c5"]][i - 1]
+      
+      # Progression
+      if (k < n.kt_tunnel) {
+        next_state <- kt_tunnel_states[k + 1]
+        states.kt[next_state] <- 1 - sum(states.kt)
+      } else {
+        # Last tunnel state goes to maintenance KT
+        states.kt["kt"] <- 1 - sum(states.kt)
+      }
+      
+      kt_tunnel_list[[current_state]] <- states.kt
+    }
   
+    tr.kt = setNames(rep(0, n.s), v.n)
+    
+    tr.kt[["hd"]] = parameter_list[["p.kt_hd"]]
+    tr.kt[["d"]] = p.d[["c5"]][i - 1]
+    tr.kt[["kt"]] = 1 - sum(tr.kt)
+    
+    
   ## : d
-    tr.d = c(0,0,0,0,0,0,0,1) # p of d
+    tr.d = setNames(rep(0, n.s), v.n)
+    tr.d[["d"]] = 1
     
   #: Transition matrix (for this cycle)
-    m.P <- matrix(c(
-      
-      tr.c2, # c2
-      
-      tr.c3a, # c3a
-      
-      tr.c3b, # c3b
-      
-      tr.c4, # c4
-      
-      tr.c5, # c5
-      
-      tr.hd, # hd
-      
-      tr.kt, # kt
-      
-      tr.d # d (absorbing state)
-      
-      ),
-      
-      nrow = n.s, ncol = n.s, byrow = TRUE, dimnames = list(v.n, v.n))
+    m.P <- rbind(
+      c2  = tr.c2,
+      c3a = tr.c3a,
+      c3b = tr.c3b,
+      c4  = tr.c4,
+      c5  = tr.c5,
+      hd  = tr.hd,
+      do.call(rbind, kt_tunnel_list),
+      kt  = tr.kt,
+      d   = tr.d
+    )
+    
+    m.P <- m.P[v.n, v.n]
+    
     
     # Individual value check
     if (any(m.P < -1e-12 | m.P > 1 + 1e-12)) {
@@ -276,72 +232,58 @@ m_markov = function(parameter_list, mortality_data, cycle,
   # Update state transitions
     m.TR[i, ] <- t(m.TR[i - 1, ]) %*% m.P
     
-    kt.TR[i] <- m.TR[i - 1, "c5"] * m.P["c5", "kt"]
+  ## Patients initiating KT  
+    kt.TR[i] <- m.TR[i - 1, "c5"] * m.P["c5", "kt_1"] + m.TR[i - 1, "hd"] * m.P["hd", "kt_1"]
   
   # Transition vector
-    m.State[["c2"]][i, ] = tr.c2
-    m.State[["c3a"]][i, ] = tr.c3a
-    m.State[["c3b"]][i, ] = tr.c3b
-    m.State[["c4"]][i, ] = tr.c4
-    m.State[["c5"]][i, ] = tr.c5
-    m.State[["hd"]][i, ] = tr.hd
-    m.State[["kt"]][i, ] = tr.kt
-    m.State[["d"]][i, ] = tr.d
-
-  
+    for (s in names(m.State)) {
+      m.State[[s]][i, ] <- m.P[s, ]
+    }
+    
     
   }
 
   
     
 # ---- Outcomes ----
-  
-  # TODO: change q and c 
-  
 #: Cost  
-  # NOTE: if treatment = False, then c.trt = 0. No trt cost in stage 5.  
-  
-  v.c = c(
-      parameter_list[["c.c2"]] + c.trt, 
-      parameter_list[["c.c3a"]] + c.trt, 
-      parameter_list[["c.c3b"]] + c.trt, 
-      parameter_list[["c.c4"]] + c.trt, 
-      parameter_list[["c.c5"]], 
-      parameter_list[["c.hd"]], 
-      parameter_list[["c.rrt_y1"]], 
-      0
-    ) 
-  
-  names(v.c) =  v.n
-  
-  # initialize transition cost matrix
-  m.R.cost <- matrix(0, 
-                     nrow = length(v.n), 
-                     ncol = length(v.n),
-                     dimnames = list(v.n, v.n))
-  
-  # add one-time cost for transition c5 -> rrt
-  m.R.cost["c5", "kt"] <- parameter_list[["c.rrt_init"]]
-  m.P.cost <- m.P * m.R.cost
-  
-  
-  m.R.cost  
+# NOTE: if treatment = False, then c.trt = 0. No trt cost in stage 5.  
+
+  # v.c: cost vectors  
+  v.c = setNames(rep(0, n.s), v.n)
+
+     v.c[["c2"]] = parameter_list[["c.c2"]] + c.trt
+     v.c[["c3a"]] = parameter_list[["c.c3a"]] + c.trt
+     v.c[["c3b"]] = parameter_list[["c.c3b"]] + c.trt
+     v.c[["c4"]] = parameter_list[["c.c4"]] + c.trt
+     v.c[["c5"]] = parameter_list[["c.c5"]]
+     
+     v.c[["hd"]] = parameter_list[["c.hd"]]
+     v.c[grep("^kt_", names(v.c))] <- parameter_list[["c.kt_y1"]]
+     v.c[["kt"]] = parameter_list[["c.kt_m"]]
+     
+
+  state_costs = m.TR %*% v.c
+  transition_costs = kt.TR * parameter_list[["c.kt_init"]]
+  tc = state_costs + transition_costs # QALYs
 
 #: QoL
-  v.u = c(
-    parameter_list[["q.c2"]], 
-    parameter_list[["q.c3a"]], 
-    parameter_list[["q.c3b"]], 
-    parameter_list[["q.c4"]], 
-    parameter_list[["q.c5"]], 
-    0
-  )
+  v.u = setNames(rep(0, n.s), v.n)
   
-  names(v.u) = v.n
-  
+    v.u[["c2"]] = parameter_list[["q.c2"]] 
+    v.u[["c3a"]] = parameter_list[["q.c3a"]] 
+    v.u[["c3b"]] = parameter_list[["q.c3b"]] 
+    v.u[["c4"]] = parameter_list[["q.c4"]] 
+    v.u[["c5"]] = parameter_list[["q.c5"]]
+    
+    v.u[["hd"]] = parameter_list[["q.hd"]]
+    
+    v.u[grep("^kt_", names(v.u))] <- parameter_list[["q.kt"]]
+    v.u[["kt"]] = parameter_list[["q.kt"]]
+    te <-( m.TR %*% v.u ) # calculate the QALYs
+     
 # 1: Compute total cost of states
-  tc <-( m.TR %*% v.c)  # calculate the costs
-  te <-( m.TR %*% v.u ) # calculate the QALYs
+  
   
   
   tc_hat <- t(tc) %*% v.dwc  # total (discounted) cost 
@@ -440,11 +382,9 @@ f_wrapper <- function(parameter_sheet, n_sim = 1, trt, model, mortality_data, cy
 
 
 # ---- Micro simulation ----
-m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle) {
+m_MicroSim <- function(model, input, Trt = F, seed = 1996, n.i, cycle) {
   
 # Arguments:  
-# TODO: spell out the model arguments
-  
   # T.out:   should the output include a microsimulation trace (TR.out) and matrix of transitions between states (TS.out)
   # Trt:     are the n.i individuals receiving treatment? 
   # seed:    starting seed number for random number generator (default is 1996)
@@ -453,21 +393,24 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
   # Probs:   function for the estimation of transition probabilities
   # Costs:   function for the estimation of cost state values
   # Effs:    function for the estimation of state specific health outcomes (QALYs)
-  
 
-# Reading in parameters  
-## input: input parameters
-  input
-    
   
+# Testing
+  # model = m_markov
+  # input = param$base
+  # Trt = F
+  # n.i = 1000
+  # cycle = cycle_prop
+  # seed = 1996
+
+  
+# Reading in parameters  
 ## model_parameters: Model parameters  
   
   if(Trt){
     # Treatment group
     model_parameters = model(parameter_list = input, mortality_data = mort, trt = T, res = T, cycle = cycle) 
-    }
-  
-  else{
+    } else{
     # Standard of care
     model_parameters = model(parameter_list = input, mortality_data = mort, trt = F, res = T, cycle = cycle)  
     
@@ -492,14 +435,9 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
     m.p.it <- matrix(NA, args[["n.s"]], n.i)     # create vector of state transition probabilities
     rownames(m.p.it) <- args[["v.n"]]            # assign names to the vector
     
-    
-    # update m.p.it with the appropriate probabilities 
-    m.p.it[,M_it == "c2"]  <- m.State[["c2"]][t, ]
-    m.p.it[,M_it == "c3a"]  <- m.State[["c3a"]][t , ]
-    m.p.it[,M_it == "c3b"]  <- m.State[["c3b"]][t , ]
-    m.p.it[,M_it == "c4"]  <- m.State[["c4"]][t , ]
-    m.p.it[,M_it == "c5"]  <- m.State[["c5"]][t , ]
-    m.p.it[,M_it == "d"]  <- m.State[["d"]][t , ]
+    for (s in args[["v.n"]]) {
+      m.p.it[, M_it == s] <- m.State[[s]][t, ]
+    }
     
     
     ifelse(round(colSums(m.p.it), digits=10)==1, return(t(m.p.it)), print("Probabilities do not sum to 1")) # return the transition probabilities or produce an error
@@ -511,14 +449,7 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
   Costs <- function (M_it) {
     
     # M_it: health state occupied by individual i at cycle t (character variable) for example ("H0")
-    
-    c.it <- 0  # by default the cost for everyone is zero 
-    c.it[M_it == "c2"]  <- c.params["c2"]
-    c.it[M_it == "c3a"]  <- c.params["c3a"]
-    c.it[M_it == "c3b"]  <- c.params["c3b"]
-    c.it[M_it == "c4"]  <- c.params["c4"]
-    c.it[M_it == "c5"]  <- c.params["c5"]
-    c.it[M_it == "d"]  <- c.params["d"]
+    c.it = c.params[M_it]
     
     return(c.it)        		                   # return the costs
   }
@@ -530,17 +461,11 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
     # Trt:  is the individual treated? (default is FALSE) 
     # cl:   cycle length (default is 1)
     
-    u.it <- 0  # by default the utility for everyone is zero 
-    u.it[M_it == "c2"]  <- u.params["c2"]
-    u.it[M_it == "c3a"]  <- u.params["c3a"]
-    u.it[M_it == "c3b"]  <- u.params["c3b"]
-    u.it[M_it == "c4"]  <- u.params["c4"]
-    u.it[M_it == "c5"]  <- u.params["c5"]
-    u.it[M_it == "d"]  <- u.params["d"]
+  u.it = u.params[M_it]
     
-    return(u.it)        		                   # return the costs
     
     QALYs <-  u.it * cl            # calculate the QALYs during cycle t
+    
     return(QALYs)                  # return the QALYs
   }
   
@@ -610,16 +535,6 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
   # m.C <- m.C[,-1]
   # m.E <- m.E[,-1]
  
-## Totals  
-  tc <- m.C %*% args[["v.dwc"]]       # total (discounted) cost per individual
-  te <- m.E %*% args[["v.dwe"]]      # total (discounted) QALYs per individual 
-  
-## Means  
-  tc_hat <- mean(tc)        # average (discounted) cost 
-  te_hat <- mean(te)        # average (discounted) QALYs
-  
-  if (T.out == TRUE) {  
-    
 
 ## Transition Matrices        
   # TS: create a matrix of transitions across states
@@ -661,12 +576,24 @@ m_MicroSim <- function(model, input, T.out = T, Trt = F, seed = 1996, n.i, cycle
       slice_min(age, n = 1) %>% 
       ungroup()
      
+ 
     
-  } else {
-    TS <- NULL
-    TR <- NULL
-  }
+## Totals  
+  kt_init_indicator <- TS %in% c("c5->kt_1", "hd->kt_1")  
+  transition_costs = kt_init_indicator * input[["c.kt_init"]]  
   
+  total_costs = m.C + transition_costs
+    
+  tc <- m.C %*% args[["v.dwc"]]       # total (discounted) cost per individual
+  te <- m.E %*% args[["v.dwe"]]      # total (discounted) QALYs per individual 
+  
+  ## Means  
+  tc_hat <- mean(tc)        # average (discounted) cost 
+  te_hat <- mean(te)        # average (discounted) QALYs
+  
+    
+    
+
   
 # Export  
   results <- list(m.M = m.M, m.C = m.C, m.E = m.E,
