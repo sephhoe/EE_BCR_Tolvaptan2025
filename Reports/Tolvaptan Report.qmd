@@ -238,6 +238,8 @@ analysis[["scenario"]] %>%
   mutate(parameter = recode(parameter,
                             "base" = "Base-case",
                             "e_tolv_chebib" = "Tolvaptan 41% relative reduction in eGFR",
+                            "mayo_1E" = "Mayo Class 1E",
+                            "mayo_1D" = "Mayo Class 1D",
                             "tolvaptan_20" = "Tolvaptan 50% price reduction",
                             "tolvaptan_10" = "Tolvaptan 75% price reduction",
                             "tolv_10_and_e_tolv" = "Tolvaptan 75% price reduction & Tolvaptan 41% reduction in eGFR",

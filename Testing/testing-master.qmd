@@ -46,8 +46,8 @@ source("R/global.R")
 
 # scenario_vars Scenario variables
   scenario_vars <- list(
-    mayo_1 = list(e.tolv_prob = 1.66/3.99),
-    mayo_1 = list(e.tolv_prob = 1.66/3.99),
+    mayo_1E = list(r.ckd = 4.78),
+    mayo_1D = list(e.tolv_prob = 3.48),
     e_tolv_chebib = list(e.tolv_prob = 1.66/3.99),
     tolvaptan_20 = list(c.tolv = 20000),
     tolvaptan_10 = list(c.tolv = 10000),
