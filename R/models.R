@@ -559,7 +559,7 @@ m_MicroSim <- function(model, input, Trt = F, seed = 1996, n.i, cycle) {
                    values_to = "state") %>% 
       filter(state =="c4->c5") %>% 
       mutate(cycle_no = as.numeric(str_extract(cycle_name, "\\d+")),
-             age = cycle_no*cycle + input[["base_age"]])
+             age = as.integer(cycle_no*cycle + input[["base_age"]]))
     
   # TD: trace of time to death    
     TD = as_tibble(TS) %>% 
@@ -569,7 +569,7 @@ m_MicroSim <- function(model, input, Trt = F, seed = 1996, n.i, cycle) {
                    values_to = "state") %>% 
       filter(stringr::str_detect(state, "->d")) %>% 
       mutate(cycle_no = as.numeric(str_extract(cycle_name, "\\d+")),
-             age = cycle_no*cycle + input[["base_age"]]) %>% 
+             age = as.integer(cycle_no*cycle + input[["base_age"]])) %>% 
       
       # Taking when death appears first
       group_by(id) %>% 
