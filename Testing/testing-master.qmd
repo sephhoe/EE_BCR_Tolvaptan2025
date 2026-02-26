@@ -91,15 +91,17 @@ source("R/data-processing.R")
 # ---- Data adjustments ----  
   
 # param_costAdj: Adjusting cost parameters with CPI
-  processed_dat = f_costAdj(data = param_raw, index = cpi, adj_year = 2024)
+  processed_dat = param_raw %>% 
     
+    # Cost adjustment
+    f_costAdj(index = cpi, adj_year = 2024) %>% 
+    
+    # Cycle adjustment
+    f_cycleAdj(vars = c("value", "se", "l_limit", "u_limit"),
+               cycle = cycle_prop,
+               mortality_data = mort)
   
-# processed_dat: Cycle adjustment of parameters
-  processed_dat = f_cycleAdj(parameter = param_raw,
-                              vars = c("value", "se", "l_limit", "u_limit"),
-                              cycle = cycle_prop,
-                              mortality_data = mort)
-  
+
   
 ```
 
