@@ -40,7 +40,15 @@ source("R/global.R")
     grep("^q\\.", param_raw$param_name, value = TRUE),
     
     # treatment effect
-    "e.tolv_prob"
+    "e.tolv_prob",
+    
+    # CKD start
+    "r.ckd",
+    
+    "p.c5_kt",
+    "p.c5_hd",
+    "p.hd_kt",
+    "p.kt_hd"
     
   )
 
